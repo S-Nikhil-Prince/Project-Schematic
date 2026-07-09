@@ -4,6 +4,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { toPng } from 'html-to-image';
 import { useAuthStore } from '../store/useAuthStore';
 import { ProjectListModal } from './ProjectListModal';
+import { supabase } from '../lib/supabase';
+
+const EMOJIS = ['⚡', '🤖', '💻', '🧠', '⚙️', '🚀', '🔬', '🔌', '💾', '💡', '🛠️', '🎮'];
 
 // Define Icons for Tool Modes
 const IconCursor = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor"><path d="M7 2l12 11.2-5.8.5 3.3 7.3-2.2.9-3.2-7.4-4.4 4.7z"/></svg>;
@@ -155,8 +158,9 @@ const Sep = () => (
 
 export const Toolbar: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { user, logout, setGuestMode } = useAuthStore();
+  const { user, logout, setGuestMode, updateAvatarEmoji } = useAuthStore();
   const [projectListModalOpen, setProjectListModalOpen] = React.useState(false);
+  const [dropdownOpen, setDropdownOpen] = React.useState(false);
 
   const {
     isSimulating, historyIndex, historyLen, toolMode, projectName,
@@ -219,6 +223,23 @@ export const Toolbar: React.FC = () => {
       }
     }
     saveProject();
+  };
+
+  const handleResetPassword = async () => {
+    if (!user?.email) return;
+    if (!supabase) {
+      alert("Database client not initialized.");
+      return;
+    }
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) throw error;
+      alert("Password reset email sent! Please check your inbox.");
+    } catch (err: any) {
+      alert(`Failed to send reset email: ${err.message}`);
+    }
   };
 
   const BtnGroup = ({ children }: { children: React.ReactNode }) => (
@@ -318,27 +339,32 @@ export const Toolbar: React.FC = () => {
       </div>
 
       {/* Right controls */}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0, position: 'relative' }}>
         {/* User Account controls */}
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {/* User Initials Badge */}
+            {/* User Initials/Emoji Badge */}
             <button
-              onClick={() => { if (window.confirm('Sign out of your account?')) logout(); }}
-              title={`Logged in as ${user.email}. Click to sign out.`}
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              title={`Logged in as ${user.email}. Click to toggle account menu.`}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 width: 28, height: 28, borderRadius: '50%',
                 background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
                 color: '#FFFFFF', border: 'none', cursor: 'pointer',
-                fontSize: 11, fontWeight: 700,
+                fontSize: user.user_metadata?.avatar_emoji ? 14 : 11,
+                fontWeight: 700,
                 boxShadow: '0 2px 8px rgba(139, 92, 246, 0.2)',
                 transition: 'transform 0.1s',
               }}
               onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
               onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
             >
-              {(user.email || 'U').substring(0, 2).toUpperCase()}
+              {user.user_metadata?.avatar_emoji ? (
+                <span>{user.user_metadata.avatar_emoji}</span>
+              ) : (
+                (user.email || 'U').substring(0, 2).toUpperCase()
+              )}
             </button>
           </div>
         ) : (
@@ -382,6 +408,165 @@ export const Toolbar: React.FC = () => {
             <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx={12} cy={12} r={5}/><line x1={12} y1={1} x2={12} y2={3}/><line x1={12} y1={21} x2={12} y2={23}/><line x1={4.22} y1={4.22} x2={5.64} y2={5.64}/><line x1={18.36} y1={18.36} x2={19.78} y2={19.78}/><line x1={1} y1={12} x2={3} y2={12}/><line x1={21} y1={12} x2={23} y2={12}/><line x1={4.22} y1={19.78} x2={5.64} y2={18.36}/><line x1={18.36} y1={5.64} x2={19.78} y2={4.22}/></svg>
           )}
         </button>
+
+        {/* Dropdown Menu */}
+        {user && dropdownOpen && (
+          <>
+            {/* Backdrop click-away helper */}
+            <div
+              onClick={() => setDropdownOpen(false)}
+              style={{
+                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                zIndex: 998, background: 'transparent',
+              }}
+            />
+
+            {/* Dropdown Card */}
+            <div style={{
+              position: 'absolute', top: 38, right: 0, width: 220,
+              background: 'var(--panel)',
+              border: '1px solid var(--border2)',
+              borderRadius: 14, padding: '14px 16px',
+              boxShadow: 'var(--shadow-lg)',
+              display: 'flex', flexDirection: 'column', gap: 10,
+              zIndex: 999, color: 'var(--text)',
+            }}>
+              {/* Account Header */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>LOGGED IN AS</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.email}>
+                  {user.email}
+                </span>
+              </div>
+
+              <div style={{ height: 1, background: 'var(--border)' }} />
+
+              {/* Emoji Selector */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CHOOSE AVATAR EMOJI</span>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
+                  {EMOJIS.map(emoji => (
+                    <button
+                      key={emoji}
+                      onClick={async () => {
+                        await updateAvatarEmoji(emoji);
+                      }}
+                      style={{
+                        background: user.user_metadata?.avatar_emoji === emoji ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
+                        border: user.user_metadata?.avatar_emoji === emoji ? '1px solid var(--accent)' : '1px solid transparent',
+                        borderRadius: 6, fontSize: 14, cursor: 'pointer', padding: '4px 0',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--border)'}
+                      onMouseLeave={e => e.currentTarget.style.background = user.user_metadata?.avatar_emoji === emoji ? 'rgba(139, 92, 246, 0.2)' : 'transparent'}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ height: 1, background: 'var(--border)' }} />
+
+              {/* Menu Options */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    setProjectListModalOpen(true);
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
+                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
+                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
+                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'var(--border)';
+                    e.currentTarget.style.color = 'var(--text)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-dim)';
+                  }}
+                >
+                  📁 My Cloud Saves
+                </button>
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    handleResetPassword();
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
+                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
+                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
+                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'var(--border)';
+                    e.currentTarget.style.color = 'var(--text)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-dim)';
+                  }}
+                >
+                  🔑 Reset Password
+                </button>
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    saveProject();
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
+                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
+                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
+                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'var(--border)';
+                    e.currentTarget.style.color = 'var(--text)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-dim)';
+                  }}
+                >
+                  📥 Export Local JSON
+                </button>
+              </div>
+
+              <div style={{ height: 1, background: 'var(--border)' }} />
+
+              {/* Sign Out */}
+              <button
+                onClick={() => {
+                  setDropdownOpen(false);
+                  if (window.confirm('Sign out of your account?')) logout();
+                }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8, padding: '8px',
+                  background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)',
+                  color: '#FCA5A5', fontSize: 12, fontWeight: 600, borderRadius: 8,
+                  cursor: 'pointer', transition: 'all 0.15s', justifyContent: 'center',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
+                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)';
+                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.15)';
+                }}
+              >
+                🚪 Sign Out
+              </button>
+            </div>
+          </>
+        )}
 
         {/* Modals */}
         {user && (

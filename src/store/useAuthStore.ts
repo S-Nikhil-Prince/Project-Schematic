@@ -12,6 +12,7 @@ interface AuthState {
   signUp: (email: string, password: string) => Promise<{ error: any }>;
   login: (email: string, password: string) => Promise<{ error: any }>;
   logout: () => Promise<{ error: any }>;
+  updateAvatarEmoji: (emoji: string) => Promise<{ error: any }>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -58,6 +59,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ loading: true });
     const { error } = await supabase.auth.signOut();
     set({ user: null, session: null, loading: false });
+    return { error };
+  },
+
+  updateAvatarEmoji: async (emoji: string) => {
+    if (!supabase) return { error: { message: 'Database client not initialized' } };
+    const { data, error } = await supabase.auth.updateUser({
+      data: { avatar_emoji: emoji }
+    });
+    if (data?.user) {
+      set({ user: data.user });
+    }
     return { error };
   },
 }));
