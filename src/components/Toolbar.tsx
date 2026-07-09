@@ -257,6 +257,8 @@ export const Toolbar: React.FC = () => {
       flexDirection: 'row', alignItems: 'center',
       padding: '0 16px', gap: 16,
       flexShrink: 0,
+      position: 'relative',
+      zIndex: 100,
     }}>
       {/* Logo */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingRight: 8, flexShrink: 0 }}>
