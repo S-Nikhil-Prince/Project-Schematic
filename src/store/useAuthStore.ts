@@ -1,0 +1,63 @@
+import { create } from 'zustand';
+import { supabase } from '../lib/supabase';
+import type { User, Session } from '@supabase/supabase-js';
+
+interface AuthState {
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  guestMode: boolean;
+  setGuestMode: (val: boolean) => void;
+  init: () => void;
+  signUp: (email: string, password: string) => Promise<{ error: any }>;
+  login: (email: string, password: string) => Promise<{ error: any }>;
+  logout: () => Promise<{ error: any }>;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  session: null,
+  loading: true,
+  guestMode: false,
+
+  setGuestMode: (val) => set({ guestMode: val }),
+
+  init: async () => {
+    if (!supabase) {
+      set({ loading: false, guestMode: true });
+      return;
+    }
+    // 1. Get initial session
+    const { data: { session } } = await supabase.auth.getSession();
+    set({ session, user: session?.user ?? null, loading: false });
+
+    // 2. Listen for auth changes (login, logout, token refresh)
+    supabase.auth.onAuthStateChange((_event, session) => {
+      set({ session, user: session?.user ?? null, loading: false });
+    });
+  },
+
+  signUp: async (email, password) => {
+    if (!supabase) return { error: { message: 'Database client not initialized' } };
+    set({ loading: true });
+    const { error } = await supabase.auth.signUp({ email, password });
+    set({ loading: false });
+    return { error };
+  },
+
+  login: async (email, password) => {
+    if (!supabase) return { error: { message: 'Database client not initialized' } };
+    set({ loading: true });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    set({ loading: false });
+    return { error };
+  },
+
+  logout: async () => {
+    if (!supabase) return { error: { message: 'Database client not initialized' } };
+    set({ loading: true });
+    const { error } = await supabase.auth.signOut();
+    set({ user: null, session: null, loading: false });
+    return { error };
+  },
+}));

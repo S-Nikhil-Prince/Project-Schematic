@@ -1,0 +1,396 @@
+import React, { useRef } from 'react';
+import { useCircuitStore } from '../store/useCircuitStore';
+import { useShallow } from 'zustand/react/shallow';
+import { toPng } from 'html-to-image';
+import { useAuthStore } from '../store/useAuthStore';
+import { ProjectListModal } from './ProjectListModal';
+
+// Define Icons for Tool Modes
+const IconCursor = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor"><path d="M7 2l12 11.2-5.8.5 3.3 7.3-2.2.9-3.2-7.4-4.4 4.7z"/></svg>;
+const IconWire = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8 12h8"/></svg>;
+const IconHand = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="currentColor"><path d="M21 10.5h-2.5v-3a1.5 1.5 0 0 0-3 0v4H14v-5a1.5 1.5 0 0 0-3 0v5H9.5v-6a1.5 1.5 0 0 0-3 0v10.5A7.5 7.5 0 0 0 14 23a7.5 7.5 0 0 0 7.5-7.5v-4a1 1 0 0 0-1-1z"/></svg>;
+const IconTrash = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>;
+const IconCamera = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>;
+const IconProbe = () => <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>;
+
+// ── SVG Icon components (lightweight inline) ──────────────────
+
+const Icon = ({ children, size = 14 }: { children: React.ReactNode; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor"
+    strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"
+    style={{ flexShrink: 0 }}>
+    {children}
+  </svg>
+);
+
+const IconNew     = () => <Icon><rect x={3} y={2} width={10} height={12} rx={1.5} /><line x1={6} y1={6} x2={10} y2={6} /><line x1={8} y1={4} x2={8} y2={8} /></Icon>;
+const IconSave    = () => <Icon><path d="M4 14h8a1.5 1.5 0 001.5-1.5V5.5L10.5 2H4A1.5 1.5 0 002.5 3.5v9A1.5 1.5 0 004 14z" /><rect x={5} y={9} width={6} height={4} rx={0.5} /><rect x={6} y={2.5} width={4} height={3} rx={0.5} /></Icon>;
+const IconLoad    = () => <Icon><path d="M2.5 10V12.5A1.5 1.5 0 004 14h8a1.5 1.5 0 001.5-1.5V10" /><polyline points="5,6 8,3 11,6" /><line x1={8} y1={3} x2={8} y2={11} /></Icon>;
+const IconUndo    = () => <Icon><path d="M4 7h6.5a2.5 2.5 0 010 5H9" /><polyline points="6,5 4,7 6,9" /></Icon>;
+const IconRedo    = () => <Icon><path d="M12 7H5.5a2.5 2.5 0 000 5H7" /><polyline points="10,5 12,7 10,9" /></Icon>;
+const IconFit     = () => <Icon><circle cx={8} cy={8} r={3} /><line x1={8} y1={2} x2={8} y2={4} /><line x1={8} y1={12} x2={8} y2={14} /><line x1={2} y1={8} x2={4} y2={8} /><line x1={12} y1={8} x2={14} y2={8} /></Icon>;
+const IconTidy    = () => <Icon><rect x={2} y={3} width={5} height={4} rx={1} /><rect x={9} y={9} width={5} height={4} rx={1} /><line x1={7} y1={5} x2={9} y2={11} /></Icon>;
+const IconRotate  = () => <Icon><path d="M4 12C4 7.6 7.6 4 12 4C14.5 4 16.8 5.1 18.4 6.9" /><polyline points="16,3 18.4,6.9 14.7,8.5" /><path d="M20 12C20 16.4 16.4 20 12 20C9.5 20 7.2 18.9 5.6 17.1" /></Icon>;
+const IconText    = () => <Icon><line x1={3} y1={4} x2={13} y2={4} /><line x1={8} y1={4} x2={8} y2={13} /><line x1={10} y1={10} x2={14} y2={10} /><line x1={12} y1={10} x2={12} y2={13} /></Icon>;
+const IconClear   = () => <Icon><line x1={4} y1={4} x2={12} y2={12} /><line x1={12} y1={4} x2={4} y2={12} /></Icon>;
+const IconPlay    = () => <Icon><polygon points="5,3 13,8 5,13" fill="currentColor" stroke="none" /></Icon>;
+const IconStop    = () => <Icon><rect x={4} y={4} width={8} height={8} rx={1} fill="currentColor" stroke="none" /></Icon>;
+const IconClock   = () => <Icon><circle cx={8} cy={8} r={5.5} /><polyline points="8,5 8,8 10.5,9.5" /></Icon>;
+
+// ── Tool button ───────────────────────────────────────────────
+
+interface ToolBtnProps {
+  label: string;
+  title: string;
+  onClick: () => void;
+  variant?: 'default' | 'primary' | 'success' | 'danger' | 'warning';
+  disabled?: boolean;
+  icon?: React.ReactNode;
+}
+
+function ToolBtn({ label, title, onClick, variant = 'default', disabled, icon }: ToolBtnProps) {
+  const isLight = document.documentElement.dataset.theme === 'light';
+  const styles: Record<string, { bg: string; border: string; color: string; hoverBg: string }> = {
+    default: { 
+      bg: 'transparent', border: 'transparent', 
+      color: isLight ? '#475569' : 'var(--text-dim)', 
+      hoverBg: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)' 
+    },
+    primary: { 
+      bg: isLight ? 'rgba(37,99,235,0.1)' : 'rgba(59,130,246,0.10)', 
+      border: 'transparent', 
+      color: isLight ? '#2563EB' : '#60A5FA', 
+      hoverBg: isLight ? 'rgba(37,99,235,0.2)' : 'rgba(59,130,246,0.18)' 
+    },
+    success: { 
+      bg: isLight ? 'rgba(5,150,105,0.1)' : 'rgba(16,185,129,0.08)', 
+      border: 'transparent', 
+      color: isLight ? '#059669' : '#34D399', 
+      hoverBg: isLight ? 'rgba(5,150,105,0.2)' : 'rgba(16,185,129,0.16)' 
+    },
+    danger:  { 
+      bg: isLight ? 'rgba(220,38,38,0.1)' : 'rgba(239,68,68,0.08)',  
+      border: 'transparent', 
+      color: isLight ? '#DC2626' : '#FCA5A5', 
+      hoverBg: isLight ? 'rgba(220,38,38,0.2)' : 'rgba(239,68,68,0.16)' 
+    },
+    warning: { 
+      bg: isLight ? 'rgba(217,119,6,0.1)' : 'rgba(245,158,11,0.08)', 
+      border: 'transparent', 
+      color: isLight ? '#D97706' : '#FCD34D', 
+      hoverBg: isLight ? 'rgba(217,119,6,0.2)' : 'rgba(245,158,11,0.16)' 
+    },
+  };
+  const s = styles[variant];
+
+  return (
+    <button
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6,
+        padding: '5px 10px', borderRadius: 16,
+        border: `1px solid ${s.border}`,
+        background: s.bg,
+        fontSize: 12, fontWeight: 500,
+        color: s.color,
+        transition: 'all 0.15s ease',
+        whiteSpace: 'nowrap' as const,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.35 : 1,
+      }}
+      onMouseEnter={e => {
+        if (disabled) return;
+        const el = e.currentTarget as HTMLElement;
+        el.style.background = s.hoverBg;
+      }}
+      onMouseLeave={e => {
+        const el = e.currentTarget as HTMLElement;
+        el.style.background = s.bg;
+      }}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function ToolModeBtn({ icon, label, title, active, onClick }: {
+  icon: React.ReactNode; label: string; title: string;
+  active: boolean; onClick: () => void;
+}) {
+  const isLight = document.documentElement.dataset.theme === 'light';
+  
+  const c = active ? (isLight ? '#2563EB' : '#3B82F6') : 'var(--text-dim)';
+  const bg = active ? (isLight ? 'rgba(37,99,235,0.1)' : 'rgba(59,130,246,0.15)') : 'transparent';
+  const h = active ? (isLight ? 'rgba(37,99,235,0.15)' : 'rgba(59,130,246,0.2)') : 'var(--bg-hover)';
+
+  return (
+    <button
+      onClick={onClick} title={title}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6,
+        padding: '5px 10px', borderRadius: 16, border: active ? '1px solid rgba(59,130,246,0.3)' : '1px solid transparent', 
+        background: bg,
+        color: c, cursor: 'pointer', transition: 'all 0.15s',
+        fontSize: 12, fontWeight: active ? 600 : 500,
+      }}
+      onMouseEnter={e => e.currentTarget.style.background = h}
+      onMouseLeave={e => e.currentTarget.style.background = bg}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+const Sep = () => (
+  <div style={{
+    width: 1, height: 16, margin: '0 2px', flexShrink: 0,
+    background: 'var(--border)',
+    alignSelf: 'center',
+  }} />
+);
+
+export const Toolbar: React.FC = () => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user, logout, setGuestMode } = useAuthStore();
+  const [projectListModalOpen, setProjectListModalOpen] = React.useState(false);
+
+  const {
+    isSimulating, historyIndex, historyLen, toolMode, projectName,
+    newProject, saveProject, loadProject,
+    runSimulation, stopSimulation,
+    clearWorkspace, undo, redo, resetView,
+    tidyLayout, setToolMode, deleteSelected, rotateSelected,
+    saveProjectToCloud, currentProjectId,
+  } = useCircuitStore(useShallow(s => ({
+    isSimulating: s.isSimulating,
+    historyIndex: s.historyIndex,
+    historyLen: s.history.length,
+    toolMode: s.toolMode,
+    projectName: s.projectName,
+    newProject: s.newProject, saveProject: s.saveProject, loadProject: s.loadProject,
+    runSimulation: s.runSimulation, stopSimulation: s.stopSimulation,
+    clearWorkspace: s.clearWorkspace, undo: s.undo, redo: s.redo, resetView: s.resetView,
+    tidyLayout: s.tidyLayout, setToolMode: s.setToolMode,
+    deleteSelected: s.deleteSelected, rotateSelected: s.rotateSelected,
+    saveProjectToCloud: s.saveProjectToCloud, currentProjectId: s.currentProjectId,
+  })));
+
+  const canUndo = historyIndex > 0;
+  const canRedo = historyIndex < historyLen - 1;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => loadProject(ev.target?.result as string, file.name);
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleExport = async () => {
+    const node = document.getElementById('canvas-container');
+    if (!node) return;
+    try {
+      const dataUrl = await toPng(node, { backgroundColor: '#0A0E17' });
+      const link = document.createElement('a');
+      link.download = `${projectName}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to export image', err);
+    }
+  };
+
+  const handleSave = async () => {
+    if (user) {
+      const chooseCloud = window.confirm("Save to Supabase Cloud?\n\nClick OK to save to the cloud, or Cancel to download locally as a JSON file.");
+      if (chooseCloud) {
+        const { success, error } = await saveProjectToCloud(user.id);
+        if (success) {
+          alert("Project successfully saved to the cloud!");
+        } else {
+          alert(`Failed to save to cloud: ${error || 'Unknown error'}`);
+        }
+        return;
+      }
+    }
+    saveProject();
+  };
+
+  const BtnGroup = ({ children }: { children: React.ReactNode }) => (
+    <div style={{
+      display: 'flex', background: 'var(--panel2)', borderRadius: 20,
+      padding: 4, gap: 4, border: '1px solid var(--border)',
+    }}>
+      {children}
+    </div>
+  );
+
+  return (
+    <header className="floating-panel" style={{
+      height: 56, minHeight: 56,
+      flexDirection: 'row', alignItems: 'center',
+      padding: '0 16px', gap: 16,
+      flexShrink: 0,
+    }}>
+      {/* Logo */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingRight: 8, flexShrink: 0 }}>
+        <img src="/images/logo.png" alt="SchematicLab logo" style={{ width: 28, height: 28, objectFit: 'contain' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', letterSpacing: '0.01em', lineHeight: 1.2 }}>
+            Schematic<span style={{ color: '#8B5CF6' }}>Lab</span>
+          </span>
+          <span style={{
+            fontSize: 9, color: 'var(--text-muted)', letterSpacing: '0.01em',
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 100,
+          }}>
+            {projectName}
+          </span>
+        </div>
+      </div>
+
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' }}>
+        <BtnGroup>
+          <ToolModeBtn label="Probe" title="Logic Probe (P)" icon={<IconProbe />} active={toolMode === 'PROBE'} onClick={() => setToolMode('PROBE')} />
+          <ToolModeBtn label="Text" title="Add Text Annotation (T)" icon={<IconText />} active={toolMode === 'TEXT'} onClick={() => setToolMode(toolMode === 'TEXT' ? 'SELECT' : 'TEXT')} />
+          <Sep />
+          <ToolBtn label="Rotate" title="Rotate Selection 90° CW (R)" icon={<IconRotate />} onClick={rotateSelected} />
+          <ToolBtn label="Del" title="Delete Selection (Del)" icon={<IconTrash />} variant="danger" onClick={deleteSelected} />
+        </BtnGroup>
+        
+        <Sep />
+
+        {/* File */}
+        <BtnGroup>
+          <ToolBtn label="New" title="New project" icon={<IconNew />} onClick={() => { if (window.confirm('New project? Unsaved work will be lost.')) newProject(); }} />
+          <ToolBtn label="Save" title="Save project" icon={<IconSave />} onClick={handleSave} />
+          <ToolBtn label="Load" title="Load .json" icon={<IconLoad />} onClick={() => fileInputRef.current?.click()} />
+          {user && (
+            <ToolBtn
+              label="My Cloud"
+              title="Manage cloud projects"
+              icon={
+                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 10h-.01M17 14h.01M13 14h.01M12 10h.01M11 14h.01M16 10h.01M20 12.58A5 5 0 0 1 18 22H6a5 5 0 0 1-4-8 5 5 0 0 1 8-5 5 5 0 0 1 10 3.58z"></path>
+                </svg>
+              }
+              onClick={() => setProjectListModalOpen(true)}
+            />
+          )}
+          <ToolBtn label="Export" title="Export as PNG" icon={<IconCamera />} onClick={handleExport} />
+        </BtnGroup>
+
+        <Sep />
+
+        {/* View */}
+        <BtnGroup>
+          <ToolBtn label="Undo" title="Ctrl+Z" icon={<IconUndo />} onClick={undo} disabled={!canUndo} />
+          <ToolBtn label="Redo" title="Ctrl+Y" icon={<IconRedo />} onClick={redo} disabled={!canRedo} />
+          <Sep />
+          <ToolBtn label="Tidy" title="Auto-arrange by logic depth" icon={<IconTidy />} onClick={tidyLayout} />
+          <ToolBtn label="Clear" title="Clear workspace" icon={<IconClear />} onClick={() => { if (window.confirm('Clear all components and wires?')) clearWorkspace(); }} variant="warning" />
+        </BtnGroup>
+
+        <Sep />
+
+        {/* Simulation */}
+        {!isSimulating ? (
+          <button onClick={runSimulation} style={{
+            display: 'flex', alignItems: 'center', gap: 8,
+            padding: '6px 18px', borderRadius: 20, border: 'none',
+            background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
+            color: '#FFFFFF', fontSize: 13, fontWeight: 600,
+            cursor: 'pointer', boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)',
+            transition: 'transform 0.1s, box-shadow 0.15s',
+          }} onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-1px)'}
+             onMouseLeave={e => e.currentTarget.style.transform = 'none'}>
+            <IconPlay /> Run
+          </button>
+        ) : (
+          <BtnGroup>
+            <ToolBtn label="Stop" title="Stop simulation" icon={<IconStop />} variant="danger" onClick={stopSimulation} />
+          </BtnGroup>
+        )}
+      </div>
+
+      {/* Right controls */}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 }}>
+        {/* User Account controls */}
+        {user ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* User Initials Badge */}
+            <button
+              onClick={() => { if (window.confirm('Sign out of your account?')) logout(); }}
+              title={`Logged in as ${user.email}. Click to sign out.`}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 28, height: 28, borderRadius: '50%',
+                background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
+                color: '#FFFFFF', border: 'none', cursor: 'pointer',
+                fontSize: 11, fontWeight: 700,
+                boxShadow: '0 2px 8px rgba(139, 92, 246, 0.2)',
+                transition: 'transform 0.1s',
+              }}
+              onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
+              onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+            >
+              {(user.email || 'U').substring(0, 2).toUpperCase()}
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setGuestMode(false)}
+            style={{
+              padding: '5px 12px', borderRadius: 12, border: '1px solid var(--border2)',
+              background: 'transparent', color: 'var(--text-dim)', fontSize: 11, fontWeight: 600,
+              cursor: 'pointer', transition: 'all 0.15s',
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = 'rgba(139, 92, 246, 0.08)';
+              e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)';
+              e.currentTarget.style.color = '#8B5CF6';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = 'transparent';
+              e.currentTarget.style.borderColor = 'var(--border2)';
+              e.currentTarget.style.color = 'var(--text-dim)';
+            }}
+          >
+            Sign In
+          </button>
+        )}
+
+        <button
+          onClick={() => {
+            const isLight = document.documentElement.dataset.theme === 'light';
+            document.documentElement.dataset.theme = isLight ? 'dark' : 'light';
+            useCircuitStore.setState({});
+          }}
+          style={{
+            width: 28, height: 28, borderRadius: '50%',
+            background: 'transparent', border: '1px solid var(--border2)',
+            color: 'var(--text-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer',
+          }}>
+          {document.documentElement.dataset.theme === 'light' ? (
+            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          ) : (
+            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx={12} cy={12} r={5}/><line x1={12} y1={1} x2={12} y2={3}/><line x1={12} y1={21} x2={12} y2={23}/><line x1={4.22} y1={4.22} x2={5.64} y2={5.64}/><line x1={18.36} y1={18.36} x2={19.78} y2={19.78}/><line x1={1} y1={12} x2={3} y2={12}/><line x1={21} y1={12} x2={23} y2={12}/><line x1={4.22} y1={19.78} x2={5.64} y2={18.36}/><line x1={18.36} y1={5.64} x2={19.78} y2={4.22}/></svg>
+          )}
+        </button>
+
+        {/* Modals */}
+        {user && (
+          <ProjectListModal isOpen={projectListModalOpen} onClose={() => setProjectListModalOpen(false)} userId={user.id} />
+        )}
+      </div>
+
+      <input ref={fileInputRef} type="file" accept=".json"
+        style={{ display: 'none' }} onChange={handleFileChange} />
+    </header>
+  );
+};
