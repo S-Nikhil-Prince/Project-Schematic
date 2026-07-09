@@ -156,6 +156,18 @@ const Sep = () => (
   }} />
 );
 
+const getInitials = (user: any) => {
+  const username = user.user_metadata?.username;
+  if (username) {
+    const parts = username.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return username.substring(0, 2).toUpperCase();
+  }
+  return (user.email || 'U').substring(0, 2).toUpperCase();
+};
+
 export const Toolbar: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, logout, setGuestMode, updateAvatarEmoji } = useAuthStore();
@@ -366,7 +378,7 @@ export const Toolbar: React.FC = () => {
               {user.user_metadata?.avatar_emoji ? (
                 <span>{user.user_metadata.avatar_emoji}</span>
               ) : (
-                (user.email || 'U').substring(0, 2).toUpperCase()
+                getInitials(user)
               )}
             </button>
           </div>
@@ -436,7 +448,9 @@ export const Toolbar: React.FC = () => {
             }}>
               {/* Account Header */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>LOGGED IN AS</span>
+                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>
+                  {user.user_metadata?.username ? user.user_metadata.username.toUpperCase() : 'LOGGED IN AS'}
+                </span>
                 <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.email}>
                   {user.email}
                 </span>

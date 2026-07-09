@@ -7,6 +7,7 @@ interface AuthPortalProps {
 
 export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -30,7 +31,16 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
     }
 
     if (isSignUp) {
-      const { error } = await signUp(email, password);
+      if (!username || !username.trim()) {
+        setErrorMsg('Please enter a username.');
+        return;
+      }
+      const nameRegex = /^[A-Za-z ]+$/;
+      if (!nameRegex.test(username)) {
+        setErrorMsg('Username can only contain letters and spaces (no emojis, numbers, or special characters).');
+        return;
+      }
+      const { error } = await signUp(email, password, username.trim());
       if (error) {
         setErrorMsg(error.message);
       } else {
@@ -121,6 +131,32 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
 
         {/* Form */}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {isSignUp && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label htmlFor="portal-username" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>USER NAME</label>
+              <input
+                id="portal-username"
+                type="text"
+                placeholder="e.g. Nikhil Prince"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                style={{
+                  padding: '12px 16px', borderRadius: 10,
+                  background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
+                  color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
+                }}
+                onFocus={e => {
+                  e.currentTarget.style.borderColor = '#A78BFA';
+                  e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
+                }}
+                onBlur={e => {
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                  e.currentTarget.style.boxShadow = 'none';
+                }}
+              />
+            </div>
+          )}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label htmlFor="portal-email" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>EMAIL ADDRESS</label>
             <input

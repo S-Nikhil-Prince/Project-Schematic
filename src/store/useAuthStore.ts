@@ -9,7 +9,7 @@ interface AuthState {
   guestMode: boolean;
   setGuestMode: (val: boolean) => void;
   init: () => void;
-  signUp: (email: string, password: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, username: string) => Promise<{ error: any }>;
   login: (email: string, password: string) => Promise<{ error: any }>;
   logout: () => Promise<{ error: any }>;
   updateAvatarEmoji: (emoji: string) => Promise<{ error: any }>;
@@ -38,10 +38,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     });
   },
 
-  signUp: async (email, password) => {
+  signUp: async (email, password, username) => {
     if (!supabase) return { error: { message: 'Database client not initialized' } };
     set({ loading: true });
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          username,
+        }
+      }
+    });
     set({ loading: false });
     return { error };
   },
