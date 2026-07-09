@@ -173,6 +173,13 @@ export const Toolbar: React.FC = () => {
   const { user, logout, setGuestMode, updateAvatarEmoji } = useAuthStore();
   const [projectListModalOpen, setProjectListModalOpen] = React.useState(false);
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
+  const [customEmoji, setCustomEmoji] = React.useState('');
+
+  React.useEffect(() => {
+    if (dropdownOpen) {
+      setCustomEmoji(user?.user_metadata?.avatar_emoji || '');
+    }
+  }, [dropdownOpen, user?.user_metadata?.avatar_emoji]);
 
   const {
     isSimulating, historyIndex, historyLen, toolMode, projectName,
@@ -425,165 +432,227 @@ export const Toolbar: React.FC = () => {
         </button>
 
         {/* Dropdown Menu */}
-        {user && dropdownOpen && (
-          <>
-            {/* Backdrop click-away helper */}
-            <div
-              onClick={() => setDropdownOpen(false)}
-              style={{
-                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                zIndex: 998, background: 'transparent',
-              }}
-            />
+        {user && dropdownOpen && (() => {
+          const trimmedEmoji = customEmoji.trim();
+          const isEmojiValid = trimmedEmoji.length === 0 || Array.from(trimmedEmoji).length === 1;
 
-            {/* Dropdown Card */}
-            <div style={{
-              position: 'absolute', top: 38, right: 0, width: 220,
-              background: 'var(--panel)',
-              border: '1px solid var(--border2)',
-              borderRadius: 14, padding: '14px 16px',
-              boxShadow: 'var(--shadow-lg)',
-              display: 'flex', flexDirection: 'column', gap: 10,
-              zIndex: 999, color: 'var(--text)',
-            }}>
-              {/* Account Header */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>
-                  {user.user_metadata?.username ? user.user_metadata.username.toUpperCase() : 'LOGGED IN AS'}
-                </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.email}>
-                  {user.email}
-                </span>
-              </div>
+          const handleSaveEmoji = async () => {
+            if (!isEmojiValid) return;
+            const { error } = await updateAvatarEmoji(trimmedEmoji);
+            if (error) {
+              alert(`Failed to save profile icon: ${error.message}`);
+            } else {
+              alert("Profile icon updated successfully!");
+            }
+          };
 
-              <div style={{ height: 1, background: 'var(--border)' }} />
-
-              {/* Emoji Selector */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CHOOSE AVATAR EMOJI</span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 4 }}>
-                  {EMOJIS.map(emoji => (
-                    <button
-                      key={emoji}
-                      onClick={async () => {
-                        await updateAvatarEmoji(emoji);
-                      }}
-                      style={{
-                        background: user.user_metadata?.avatar_emoji === emoji ? 'rgba(139, 92, 246, 0.2)' : 'transparent',
-                        border: user.user_metadata?.avatar_emoji === emoji ? '1px solid var(--accent)' : '1px solid transparent',
-                        borderRadius: 6, fontSize: 14, cursor: 'pointer', padding: '4px 0',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'var(--border)'}
-                      onMouseLeave={e => e.currentTarget.style.background = user.user_metadata?.avatar_emoji === emoji ? 'rgba(139, 92, 246, 0.2)' : 'transparent'}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ height: 1, background: 'var(--border)' }} />
-
-              {/* Menu Options */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <button
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    setProjectListModalOpen(true);
-                  }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
-                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
-                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
-                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = 'var(--border)';
-                    e.currentTarget.style.color = 'var(--text)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-dim)';
-                  }}
-                >
-                  📁 My Cloud Saves
-                </button>
-                <button
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    handleResetPassword();
-                  }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
-                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
-                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
-                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = 'var(--border)';
-                    e.currentTarget.style.color = 'var(--text)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-dim)';
-                  }}
-                >
-                  🔑 Reset Password
-                </button>
-                <button
-                  onClick={() => {
-                    setDropdownOpen(false);
-                    saveProject();
-                  }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
-                    background: 'transparent', border: 'none', color: 'var(--text-dim)',
-                    fontSize: 12, fontWeight: 500, borderRadius: 8, textAlign: 'left',
-                    cursor: 'pointer', transition: 'background 0.15s, color 0.15s', width: '100%',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = 'var(--border)';
-                    e.currentTarget.style.color = 'var(--text)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-dim)';
-                  }}
-                >
-                  📥 Export Local JSON
-                </button>
-              </div>
-
-              <div style={{ height: 1, background: 'var(--border)' }} />
-
-              {/* Sign Out */}
-              <button
-                onClick={() => {
-                  setDropdownOpen(false);
-                  if (window.confirm('Sign out of your account?')) logout();
-                }}
+          return (
+            <>
+              {/* Backdrop click-away helper */}
+              <div
+                onClick={() => setDropdownOpen(false)}
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 8, padding: '8px',
-                  background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)',
-                  color: '#FCA5A5', fontSize: 12, fontWeight: 600, borderRadius: 8,
-                  cursor: 'pointer', transition: 'all 0.15s', justifyContent: 'center',
+                  position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                  zIndex: 998, background: 'transparent',
                 }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
-                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)';
-                  e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.15)';
-                }}
-              >
-                🚪 Sign Out
-              </button>
-            </div>
-          </>
-        )}
+              />
+
+              {/* Dropdown Card */}
+              <div style={{
+                position: 'absolute', top: 38, right: 0, width: 260,
+                background: 'rgba(15, 23, 42, 0.95)',
+                backdropFilter: 'blur(12px)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: 16, padding: 18,
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(139, 92, 246, 0.1)',
+                display: 'flex', flexDirection: 'column', gap: 14,
+                zIndex: 999, color: '#FFFFFF',
+              }}>
+                {/* Profile Header */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '4px 0' }}>
+                  <div style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    width: 52, height: 52, borderRadius: '50%',
+                    background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
+                    color: '#FFFFFF', fontSize: user.user_metadata?.avatar_emoji ? 22 : 16,
+                    fontWeight: 700,
+                    boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
+                  }}>
+                    {user.user_metadata?.avatar_emoji ? (
+                      <span>{user.user_metadata.avatar_emoji}</span>
+                    ) : (
+                      getInitials(user)
+                    )}
+                  </div>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', textAlign: 'center' }}>
+                    {user.user_metadata?.username || 'User'}
+                  </span>
+                  <span style={{ fontSize: 10, color: 'var(--text-muted)', textAlign: 'center', wordBreak: 'break-all' }}>
+                    {user.email}
+                  </span>
+                </div>
+
+                <div style={{ height: 1, background: 'var(--border)' }} />
+
+                {/* Custom Emoji Input */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CUSTOM AVATAR ICON (EMOJI)</span>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      value={customEmoji}
+                      onChange={e => setCustomEmoji(e.target.value)}
+                      placeholder="e.g. 🤖"
+                      style={{
+                        width: 48, height: 36, borderRadius: 10, textAlign: 'center',
+                        background: 'rgba(15, 23, 42, 0.4)', border: '1px solid var(--border2)',
+                        color: 'var(--text)', fontSize: 16, outline: 'none', transition: 'border-color 0.2s',
+                      }}
+                      onFocus={e => e.currentTarget.style.borderColor = 'var(--accent)'}
+                      onBlur={e => e.currentTarget.style.borderColor = 'var(--border2)'}
+                    />
+                    <button
+                      onClick={handleSaveEmoji}
+                      disabled={!isEmojiValid}
+                      style={{
+                        flex: 1, height: 36, borderRadius: 10, border: 'none',
+                        background: isEmojiValid ? 'linear-gradient(135deg, #8B5CF6, #3B82F6)' : 'var(--panel2)',
+                        color: isEmojiValid ? '#FFFFFF' : 'var(--text-muted)',
+                        fontSize: 12, fontWeight: 600, cursor: isEmojiValid ? 'pointer' : 'not-allowed',
+                        transition: 'all 0.2s',
+                        boxShadow: isEmojiValid ? '0 4px 12px rgba(139, 92, 246, 0.25)' : 'none',
+                      }}
+                    >
+                      Save Icon
+                    </button>
+                  </div>
+                  {!isEmojiValid && customEmoji.length > 0 && (
+                    <span style={{ fontSize: 9, color: '#F87171', textAlign: 'center' }}>Please enter exactly 1 character/emoji</span>
+                  )}
+                </div>
+
+                <div style={{ height: 1, background: 'var(--border)' }} />
+
+                {/* Premium Action Tiles */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <button
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      setProjectListModalOpen(true);
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px',
+                      background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border2)',
+                      color: 'var(--text-dim)', borderRadius: 10, textAlign: 'left',
+                      cursor: 'pointer', transition: 'all 0.15s', width: '100%',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = 'var(--border)';
+                      e.currentTarget.style.transform = 'translateX(2px)';
+                      e.currentTarget.style.color = 'var(--text)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.02)';
+                      e.currentTarget.style.transform = 'none';
+                      e.currentTarget.style.color = 'var(--text-dim)';
+                    }}
+                  >
+                    <span style={{ fontSize: 14 }}>📁</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600 }}>My Cloud Saves</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Manage cloud schematic files</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      handleResetPassword();
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px',
+                      background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border2)',
+                      color: 'var(--text-dim)', borderRadius: 10, textAlign: 'left',
+                      cursor: 'pointer', transition: 'all 0.15s', width: '100%',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = 'var(--border)';
+                      e.currentTarget.style.transform = 'translateX(2px)';
+                      e.currentTarget.style.color = 'var(--text)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.02)';
+                      e.currentTarget.style.transform = 'none';
+                      e.currentTarget.style.color = 'var(--text-dim)';
+                    }}
+                  >
+                    <span style={{ fontSize: 14 }}>🔑</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600 }}>Reset Password</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Send password reset link</span>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      saveProject();
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px',
+                      background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border2)',
+                      color: 'var(--text-dim)', borderRadius: 10, textAlign: 'left',
+                      cursor: 'pointer', transition: 'all 0.15s', width: '100%',
+                    }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.background = 'var(--border)';
+                      e.currentTarget.style.transform = 'translateX(2px)';
+                      e.currentTarget.style.color = 'var(--text)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.02)';
+                      e.currentTarget.style.transform = 'none';
+                      e.currentTarget.style.color = 'var(--text-dim)';
+                    }}
+                  >
+                    <span style={{ fontSize: 14 }}>📥</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600 }}>Export Local JSON</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-muted)' }}>Backup current schematic</span>
+                    </div>
+                  </button>
+                </div>
+
+                <div style={{ height: 1, background: 'var(--border)' }} />
+
+                {/* Sign Out */}
+                <button
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    if (window.confirm('Sign out of your account?')) logout();
+                  }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, padding: '10px',
+                    background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)',
+                    color: '#FCA5A5', fontSize: 12, fontWeight: 600, borderRadius: 10,
+                    cursor: 'pointer', transition: 'all 0.15s', justifyContent: 'center',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
+                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)';
+                    e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.15)';
+                  }}
+                >
+                  🚪 Sign Out
+                </button>
+              </div>
+            </>
+          );
+        })()}
 
         {/* Modals */}
         {user && (
