@@ -85,188 +85,226 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
         color: '#FFFFFF', position: 'relative', zIndex: 10,
         animation: 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
       }}>
-        {/* Header with Logo */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-          <img src="/images/logo.png" alt="SchematicLab Logo" style={{ width: 64, height: 64, objectFit: 'contain' }} />
-          <h1 style={{
-            fontSize: 28, fontWeight: 800, margin: 0, letterSpacing: '-0.02em',
-            background: 'linear-gradient(135deg, #C084FC, #60A5FA)',
-            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          }}>
-            Schematic<span style={{ fontWeight: 500 }}>Lab</span>
-          </h1>
-          <p style={{ fontSize: 13, color: '#94A3B8', marginTop: 4, marginBottom: 0, textAlign: 'center', lineHeight: 1.5 }}>
-            {isSignUp ? 'Create a free account to save your schematics and access them anywhere' : 'Sign in to access your saved logic design schematics'}
-          </p>
-        </div>
+        {successMsg ? (
+          /* Check Email Success Screen */
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center', animation: 'fadeIn 0.3s ease-out' }}>
+            {/* Header with Mailbox Icon */}
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 72, height: 72, borderRadius: '50%',
+              background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)',
+              fontSize: 32, boxShadow: '0 8px 24px rgba(139, 92, 246, 0.15)',
+            }}>
+              📧
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#A78BFA' }}>Verify Your Email</h2>
+              <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.6, margin: 0 }}>
+                We've sent a verification link to your email address:
+                <strong style={{ color: '#F1F5F9', display: 'block', margin: '6px 0' }}>{email}</strong>
+                Please open your <strong>Gmail</strong> or email inbox and click the verification link to activate your account.
+              </p>
+            </div>
+            
+            <div style={{
+              padding: '12px 16px', borderRadius: 12,
+              background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.18)',
+              color: '#93C5FD', fontSize: 12, fontWeight: 500, lineHeight: 1.5,
+            }}>
+              ℹ️ Once verified, you will be redirected to <strong style={{ color: '#FFFFFF' }}>schematic-lab.vercel.app</strong> to load your editor automatically.
+            </div>
 
-        {/* Tab Selection */}
-        <div style={{
-          display: 'flex', background: 'rgba(30, 41, 59, 0.5)', borderRadius: 12,
-          padding: 4, border: '1px solid rgba(255, 255, 255, 0.05)',
-        }}>
-          <button
-            onClick={() => { setIsSignUp(false); setErrorMsg(''); setSuccessMsg(''); }}
-            style={{
-              flex: 1, padding: '10px 0', borderRadius: 8, border: 'none',
-              background: !isSignUp ? 'rgba(255,255,255,0.08)' : 'transparent',
-              color: !isSignUp ? '#FFFFFF' : '#94A3B8',
-              fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
-            }}
-          >
-            Sign In
-          </button>
-          <button
-            onClick={() => { setIsSignUp(true); setErrorMsg(''); setSuccessMsg(''); }}
-            style={{
-              flex: 1, padding: '10px 0', borderRadius: 8, border: 'none',
-              background: isSignUp ? 'rgba(255,255,255,0.08)' : 'transparent',
-              color: isSignUp ? '#FFFFFF' : '#94A3B8',
-              fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
-            }}
-          >
-            Create Account
-          </button>
-        </div>
+            <button
+              onClick={() => { setSuccessMsg(''); setIsSignUp(false); }}
+              style={{
+                width: '100%', padding: '12px', borderRadius: 10, border: 'none',
+                background: 'rgba(255, 255, 255, 0.08)', color: '#FFFFFF',
+                fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
+                marginTop: 10,
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'}
+            >
+              Back to Sign In
+            </button>
+          </div>
+        ) : (
+          /* Normal Sign In / Sign Up Form */
+          <>
+            {/* Header with Logo */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <img src="/images/logo.png" alt="SchematicLab Logo" style={{ width: 64, height: 64, objectFit: 'contain' }} />
+              <h1 style={{
+                fontSize: 28, fontWeight: 800, margin: 0, letterSpacing: '-0.02em',
+                background: 'linear-gradient(135deg, #C084FC, #60A5FA)',
+                WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+              }}>
+                Schematic<span style={{ fontWeight: 500 }}>Lab</span>
+              </h1>
+              <p style={{ fontSize: 13, color: '#94A3B8', marginTop: 4, marginBottom: 0, textAlign: 'center', lineHeight: 1.5 }}>
+                {isSignUp ? 'Create a free account to save your schematics and access them anywhere' : 'Sign in to access your saved logic design schematics'}
+              </p>
+            </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {isSignUp && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label htmlFor="portal-username" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>USER NAME</label>
-              <input
-                id="portal-username"
-                type="text"
-                placeholder="e.g. Nikhil Prince"
-                value={username}
-                onChange={e => setUsername(e.target.value)}
+            {/* Tab Selection */}
+            <div style={{
+              display: 'flex', background: 'rgba(30, 41, 59, 0.5)', borderRadius: 12,
+              padding: 4, border: '1px solid rgba(255, 255, 255, 0.05)',
+            }}>
+              <button
+                onClick={() => { setIsSignUp(false); setErrorMsg(''); setSuccessMsg(''); }}
                 style={{
-                  padding: '12px 16px', borderRadius: 10,
-                  background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
-                  color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
+                  flex: 1, padding: '10px 0', borderRadius: 8, border: 'none',
+                  background: !isSignUp ? 'rgba(255,255,255,0.08)' : 'transparent',
+                  color: !isSignUp ? '#FFFFFF' : '#94A3B8',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
                 }}
-                onFocus={e => {
-                  e.currentTarget.style.borderColor = '#A78BFA';
-                  e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => { setIsSignUp(true); setErrorMsg(''); setSuccessMsg(''); }}
+                style={{
+                  flex: 1, padding: '10px 0', borderRadius: 8, border: 'none',
+                  background: isSignUp ? 'rgba(255,255,255,0.08)' : 'transparent',
+                  color: isSignUp ? '#FFFFFF' : '#94A3B8',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
                 }}
-                onBlur={e => {
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
-                  e.currentTarget.style.boxShadow = 'none';
+              >
+                Create Account
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {isSignUp && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <label htmlFor="portal-username" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>USER NAME</label>
+                  <input
+                    id="portal-username"
+                    type="text"
+                    placeholder="e.g. Nikhil Prince"
+                    value={username}
+                    onChange={e => setUsername(e.target.value)}
+                    style={{
+                      padding: '12px 16px', borderRadius: 10,
+                      background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
+                      color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
+                    }}
+                    onFocus={e => {
+                      e.currentTarget.style.borderColor = '#A78BFA';
+                      e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
+                    }}
+                    onBlur={e => {
+                      e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                      e.currentTarget.style.boxShadow = 'none';
+                    }}
+                  />
+                </div>
+              )}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label htmlFor="portal-email" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>EMAIL ADDRESS</label>
+                <input
+                  id="portal-email"
+                  type="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  style={{
+                    padding: '12px 16px', borderRadius: 10,
+                    background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
+                    color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
+                  }}
+                  onFocus={e => {
+                    e.currentTarget.style.borderColor = '#A78BFA';
+                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
+                  }}
+                  onBlur={e => {
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                    e.currentTarget.style.boxShadow = 'none';
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label htmlFor="portal-password" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>PASSWORD</label>
+                <input
+                  id="portal-password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  style={{
+                    padding: '12px 16px', borderRadius: 10,
+                    background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
+                    color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
+                  }}
+                  onFocus={e => {
+                    e.currentTarget.style.borderColor = '#A78BFA';
+                    e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
+                  }}
+                  onBlur={e => {
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                    e.currentTarget.style.boxShadow = 'none';
+                  }}
+                />
+              </div>
+
+              {errorMsg && (
+                <div style={{
+                  padding: '10px 14px', borderRadius: 8,
+                  background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)',
+                  color: '#FCA5A5', fontSize: 12.5, fontWeight: 500, lineHeight: 1.4,
+                }}>
+                  {errorMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                style={{
+                  padding: '14px', borderRadius: 10, border: 'none',
+                  background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
+                  color: '#FFFFFF', fontSize: 14, fontWeight: 700,
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.2s',
+                  opacity: loading ? 0.7 : 1,
+                  marginTop: 10,
+                  boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
                 }}
-              />
+                onMouseEnter={e => {
+                  if (!loading) {
+                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.4)';
+                  }
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = 'none';
+                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(139, 92, 246, 0.3)';
+                }}
+              >
+                {loading ? 'Processing...' : isSignUp ? 'Create Free Account' : 'Sign In'}
+              </button>
+            </form>
+
+            {/* Guest Option */}
+            <div style={{ textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 20 }}>
+              <span
+                onClick={onExploreGuest}
+                style={{
+                  color: '#94A3B8', fontSize: 12, cursor: 'pointer', transition: 'color 0.2s',
+                  textDecoration: 'underline', textUnderlineOffset: '4px',
+                }}
+                onMouseEnter={e => e.currentTarget.style.color = '#FFFFFF'}
+                onMouseLeave={e => e.currentTarget.style.color = '#94A3B8'}
+              >
+                Explore Editor as Guest
+              </span>
             </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="portal-email" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>EMAIL ADDRESS</label>
-            <input
-              id="portal-email"
-              type="email"
-              placeholder="name@example.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              style={{
-                padding: '12px 16px', borderRadius: 10,
-                background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
-                color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
-              }}
-              onFocus={e => {
-                e.currentTarget.style.borderColor = '#A78BFA';
-                e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
-              }}
-              onBlur={e => {
-                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-            />
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="portal-password" style={{ fontSize: 12, fontWeight: 600, color: '#64748B', letterSpacing: '0.05em' }}>PASSWORD</label>
-            <input
-              id="portal-password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              style={{
-                padding: '12px 16px', borderRadius: 10,
-                background: 'rgba(15, 23, 42, 0.3)', border: '1px solid rgba(255,255,255,0.08)',
-                color: '#FFFFFF', fontSize: 14, outline: 'none', transition: 'all 0.2s',
-              }}
-              onFocus={e => {
-                e.currentTarget.style.borderColor = '#A78BFA';
-                e.currentTarget.style.boxShadow = '0 0 0 2px rgba(167, 139, 250, 0.15)';
-              }}
-              onBlur={e => {
-                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-            />
-          </div>
-
-          {errorMsg && (
-            <div style={{
-              padding: '10px 14px', borderRadius: 8,
-              background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)',
-              color: '#FCA5A5', fontSize: 12.5, fontWeight: 500, lineHeight: 1.4,
-            }}>
-              {errorMsg}
-            </div>
-          )}
-
-          {successMsg && (
-            <div style={{
-              padding: '10px 14px', borderRadius: 8,
-              background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)',
-              color: '#A7F3D0', fontSize: 12.5, fontWeight: 500, lineHeight: 1.4,
-            }}>
-              {successMsg}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              padding: '14px', borderRadius: 10, border: 'none',
-              background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
-              color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.2s',
-              opacity: loading ? 0.7 : 1,
-              marginTop: 10,
-              boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
-            }}
-            onMouseEnter={e => {
-              if (!loading) {
-                e.currentTarget.style.transform = 'translateY(-1px)';
-                e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.4)';
-              }
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.boxShadow = '0 4px 14px rgba(139, 92, 246, 0.3)';
-            }}
-          >
-            {loading ? 'Processing...' : isSignUp ? 'Create Free Account' : 'Sign In'}
-          </button>
-        </form>
-
-        {/* Guest Option */}
-        <div style={{ textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 20 }}>
-          <span
-            onClick={onExploreGuest}
-            style={{
-              color: '#94A3B8', fontSize: 12, cursor: 'pointer', transition: 'color 0.2s',
-              textDecoration: 'underline', textUnderlineOffset: '4px',
-            }}
-            onMouseEnter={e => e.currentTarget.style.color = '#FFFFFF'}
-            onMouseLeave={e => e.currentTarget.style.color = '#94A3B8'}
-          >
-            Explore Editor as Guest
-          </span>
-        </div>
+          </>
+        )}
       </div>
     </div>
   );

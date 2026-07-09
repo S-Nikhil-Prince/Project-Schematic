@@ -45,6 +45,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       email,
       password,
       options: {
+        emailRedirectTo: 'https://schematic-lab.vercel.app',
         data: {
           username,
         }
