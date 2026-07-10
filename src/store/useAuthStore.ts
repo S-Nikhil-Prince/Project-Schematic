@@ -48,7 +48,6 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signUp: async (email, password, username) => {
     if (!supabase) return { error: { message: 'Database client not initialized' } };
-    set({ loading: true });
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -61,15 +60,12 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
       }
     });
-    set({ loading: false });
     return { error };
   },
 
   login: async (email, password) => {
     if (!supabase) return { error: { message: 'Database client not initialized' } };
-    set({ loading: true });
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    set({ loading: false });
     return { error };
   },
 

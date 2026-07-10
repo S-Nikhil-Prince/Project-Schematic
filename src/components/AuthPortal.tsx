@@ -12,8 +12,9 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const { login, signUp, loading } = useAuthStore();
+  const { login, signUp } = useAuthStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,14 +31,18 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
       return;
     }
 
+    setIsSubmitting(true);
+
     if (isSignUp) {
       if (!username || !username.trim()) {
         setErrorMsg('Please enter a username.');
+        setIsSubmitting(false);
         return;
       }
       const nameRegex = /^[A-Za-z ]+$/;
       if (!nameRegex.test(username)) {
         setErrorMsg('Username can only contain letters and spaces (no emojis, numbers, or special characters).');
+        setIsSubmitting(false);
         return;
       }
       const { error } = await signUp(email, password, username.trim());
@@ -52,6 +57,8 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
         setErrorMsg(error.message);
       }
     }
+
+    setIsSubmitting(false);
   };
 
   return (
@@ -263,19 +270,19 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={isSubmitting}
                 style={{
                   padding: '14px', borderRadius: 10, border: 'none',
                   background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
                   color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-                  cursor: loading ? 'not-allowed' : 'pointer',
+                  cursor: isSubmitting ? 'not-allowed' : 'pointer',
                   transition: 'all 0.2s',
-                  opacity: loading ? 0.7 : 1,
+                  opacity: isSubmitting ? 0.7 : 1,
                   marginTop: 10,
                   boxShadow: '0 4px 14px rgba(139, 92, 246, 0.3)',
                 }}
                 onMouseEnter={e => {
-                  if (!loading) {
+                  if (!isSubmitting) {
                     e.currentTarget.style.transform = 'translateY(-1px)';
                     e.currentTarget.style.boxShadow = '0 6px 20px rgba(139, 92, 246, 0.4)';
                   }
@@ -285,7 +292,7 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
                   e.currentTarget.style.boxShadow = '0 4px 14px rgba(139, 92, 246, 0.3)';
                 }}
               >
-                {loading ? 'Processing...' : isSignUp ? 'Create Free Account' : 'Sign In'}
+                {isSubmitting ? 'Processing...' : isSignUp ? 'Create Free Account' : 'Sign In'}
               </button>
             </form>
 
