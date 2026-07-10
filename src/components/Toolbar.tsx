@@ -460,13 +460,13 @@ export const Toolbar: React.FC = () => {
               {/* Dropdown Card */}
               <div style={{
                 position: 'absolute', top: 38, right: 0, width: 260,
-                background: 'rgba(15, 23, 42, 0.95)',
+                background: 'var(--panel)',
                 backdropFilter: 'blur(12px)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                border: '1px solid var(--border)',
                 borderRadius: 16, padding: 18,
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(139, 92, 246, 0.1)',
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(139, 92, 246, 0.1)',
                 display: 'flex', flexDirection: 'column', gap: 14,
-                zIndex: 999, color: '#FFFFFF',
+                zIndex: 999, color: 'var(--text)',
               }}>
                 {/* Profile Header */}
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, margin: '4px 0' }}>
@@ -627,7 +627,9 @@ export const Toolbar: React.FC = () => {
                 <div style={{ height: 1, background: 'var(--border)' }} />
 
                 {/* Social Links */}
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CONNECT WITH ME</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
                   <a
                     href="https://github.com/S-Nikhil-Prince"
                     target="_blank"
@@ -635,8 +637,8 @@ export const Toolbar: React.FC = () => {
                     style={{
                       flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                       padding: '8px 10px', borderRadius: 10, textDecoration: 'none',
-                      background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border2)',
-                      color: '#E2E8F0', fontSize: 11, fontWeight: 600,
+                      background: 'var(--border)', border: '1px solid var(--border2)',
+                      color: 'var(--text)', fontSize: 11, fontWeight: 600,
                       cursor: 'pointer', transition: 'all 0.15s',
                     }}
                     onMouseEnter={e => {
@@ -682,6 +684,7 @@ export const Toolbar: React.FC = () => {
                     </svg>
                     LinkedIn
                   </a>
+                  </div>
                 </div>
 
                 <div style={{ height: 1, background: 'var(--border)' }} />
