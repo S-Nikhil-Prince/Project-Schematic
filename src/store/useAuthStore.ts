@@ -13,6 +13,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<{ error: any }>;
   logout: () => Promise<{ error: any }>;
   updateAvatarEmoji: (emoji: string) => Promise<{ error: any }>;
+  resendVerification: (email: string) => Promise<{ error: any }>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -85,6 +86,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (data?.user) {
       set({ user: data.user });
     }
+    return { error };
+  },
+
+  resendVerification: async (email: string) => {
+    if (!supabase) return { error: { message: 'Database client not initialized' } };
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: 'https://schematic-lab.vercel.app',
+      }
+    });
     return { error };
   },
 }));

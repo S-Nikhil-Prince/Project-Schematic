@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface AuthPortalProps {
@@ -13,8 +13,44 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState('');
   
-  const { login, signUp } = useAuthStore();
+  const { login, signUp, resendVerification } = useAuthStore();
+
+  // Parse URL hash for Supabase error redirects (e.g. expired verification links)
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.includes('error')) {
+      const params = new URLSearchParams(hash.substring(1));
+      const errorCode = params.get('error_code');
+      const errorDesc = params.get('error_description');
+      
+      if (errorCode === 'otp_expired') {
+        setErrorMsg('Your verification link has expired. Please enter your email below and click "Resend Verification Email" to get a new link.');
+      } else if (errorDesc) {
+        setErrorMsg(errorDesc.replace(/\+/g, ' '));
+      }
+      // Clean the URL hash so it doesn't persist on refresh
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
+
+  const handleResendVerification = async () => {
+    if (!email) {
+      setErrorMsg('Please enter your email address first, then click resend.');
+      return;
+    }
+    setResendingEmail(email);
+    setErrorMsg('');
+    const { error } = await resendVerification(email);
+    if (error) {
+      setErrorMsg(error.message);
+      setResendingEmail('');
+    } else {
+      setSuccessMsg('A new verification link has been sent!');
+      setResendingEmail('');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +90,12 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
     } else {
       const { error } = await login(email, password);
       if (error) {
-        setErrorMsg(error.message);
+        // Show a more helpful message for "Email not confirmed" with a resend option
+        if (error.message?.toLowerCase().includes('email not confirmed')) {
+          setErrorMsg('EMAIL_NOT_CONFIRMED');
+        } else {
+          setErrorMsg(error.message);
+        }
       }
     }
 
@@ -108,7 +149,7 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
               <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#A78BFA' }}>Verify Your Email</h2>
               <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.6, margin: 0 }}>
                 We've sent a verification link to your email address:
-                <strong style={{ color: '#F1F5F9', display: 'block', margin: '6px 0' }}>{email}</strong>
+                <strong style={{ color: '#F1F5F9', display: 'block', margin: '6px 0' }}>{email || resendingEmail}</strong>
                 Please open your <strong>Gmail</strong> or email inbox and click the verification link to activate your account.
               </p>
             </div>
@@ -258,13 +299,39 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
                 />
               </div>
 
-              {errorMsg && (
+              {/* Error Display */}
+              {errorMsg && errorMsg !== 'EMAIL_NOT_CONFIRMED' && (
                 <div style={{
                   padding: '10px 14px', borderRadius: 8,
                   background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)',
                   color: '#FCA5A5', fontSize: 12.5, fontWeight: 500, lineHeight: 1.4,
                 }}>
                   {errorMsg}
+                </div>
+              )}
+
+              {/* Special "Email not confirmed" error with resend button */}
+              {errorMsg === 'EMAIL_NOT_CONFIRMED' && (
+                <div style={{
+                  padding: '14px 16px', borderRadius: 10,
+                  background: 'rgba(251, 191, 36, 0.06)', border: '1px solid rgba(251, 191, 36, 0.18)',
+                  color: '#FCD34D', fontSize: 12.5, fontWeight: 500, lineHeight: 1.6,
+                  display: 'flex', flexDirection: 'column', gap: 10,
+                }}>
+                  <span>⚠️ Your email hasn't been verified yet. Check your inbox for the confirmation link, or request a new one below.</span>
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={!!resendingEmail}
+                    style={{
+                      padding: '8px 14px', borderRadius: 8, border: 'none',
+                      background: 'rgba(251, 191, 36, 0.15)', color: '#FCD34D',
+                      fontSize: 12, fontWeight: 700, cursor: resendingEmail ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.2s', opacity: resendingEmail ? 0.6 : 1,
+                    }}
+                  >
+                    {resendingEmail ? 'Sending...' : '📧 Resend Verification Email'}
+                  </button>
                 </div>
               )}
 
