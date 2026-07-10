@@ -30,10 +30,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
     // 1. Get initial session
     const { data: { session } } = await supabase.auth.getSession();
-    set({ session, user: session?.user ?? null, loading: false });
+    // Only auto-login if the user has confirmed their email
+    const confirmedUser = session?.user?.email_confirmed_at ? session.user : null;
+    set({ session: confirmedUser ? session : null, user: confirmedUser, loading: false });
 
     // 2. Listen for auth changes (login, logout, token refresh)
-    supabase.auth.onAuthStateChange((_event, session) => {
+    supabase.auth.onAuthStateChange((event, session) => {
+      // When a user signs up but hasn't confirmed their email yet,
+      // Supabase may still fire SIGNED_IN with a session. We must
+      // ignore it so the AuthPortal can show the "check your email" screen.
+      if (event === 'SIGNED_IN' && session?.user && !session.user.email_confirmed_at) {
+        return; // Don't auto-login unverified users
+      }
       set({ session, user: session?.user ?? null, loading: false });
     });
   },
