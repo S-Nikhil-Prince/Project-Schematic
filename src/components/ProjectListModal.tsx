@@ -72,7 +72,8 @@ export function ProjectListModal({ isOpen, onClose, userId }: ProjectListModalPr
       const { error } = await supabase
         .from('projects')
         .delete()
-        .eq('id', p.id);
+        .eq('id', p.id)
+        .eq('user_id', userId);
 
       if (error) throw error;
       setProjects(prev => prev.filter(x => x.id !== p.id));
