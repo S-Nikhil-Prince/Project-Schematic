@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { toPng } from 'html-to-image';
 import { useAuthStore } from '../store/useAuthStore';
 import { ProjectListModal } from './ProjectListModal';
+import { NotificationDropdown, useNotifications } from './NotificationDropdown';
 import { supabase } from '../lib/supabase';
 
 const EMOJIS = ['⚡', '🤖', '💻', '🧠', '⚙️', '🚀', '🔬', '🔌', '💾', '💡', '🛠️', '🎮'];
@@ -174,6 +175,8 @@ export const Toolbar: React.FC = () => {
   const [projectListModalOpen, setProjectListModalOpen] = React.useState(false);
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
   const [customEmoji, setCustomEmoji] = React.useState('');
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const { notifications: notifList, unreadCount, dismiss: dismissNotif } = useNotifications(user?.id);
 
   React.useEffect(() => {
     if (dropdownOpen) {
@@ -362,12 +365,68 @@ export const Toolbar: React.FC = () => {
 
       {/* Right controls */}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0, position: 'relative' }}>
+        {/* Notification Bell */}
+        {user && (
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => { setNotifOpen(!notifOpen); setDropdownOpen(false); }}
+              title="Notifications"
+              style={{
+                width: 28, height: 28, borderRadius: '50%',
+                background: notifOpen ? 'rgba(139, 92, 246, 0.15)' : 'transparent',
+                border: '1px solid var(--border2)',
+                color: notifOpen ? '#8B5CF6' : 'var(--text-dim)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', transition: 'all 0.15s', position: 'relative',
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = 'rgba(139, 92, 246, 0.3)';
+                e.currentTarget.style.color = '#8B5CF6';
+              }}
+              onMouseLeave={e => {
+                if (!notifOpen) {
+                  e.currentTarget.style.borderColor = 'var(--border2)';
+                  e.currentTarget.style.color = 'var(--text-dim)';
+                }
+              }}
+            >
+              <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </button>
+            {/* Unread Badge */}
+            {unreadCount > 0 && (
+              <span style={{
+                position: 'absolute', top: -4, right: -4,
+                background: 'linear-gradient(135deg, #EF4444, #DC2626)',
+                color: '#FFFFFF', fontSize: 9, fontWeight: 800,
+                minWidth: 16, height: 16, borderRadius: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '0 4px', boxShadow: '0 2px 6px rgba(239, 68, 68, 0.4)',
+                border: '2px solid var(--panel)',
+                pointerEvents: 'none',
+              }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+            <NotificationDropdown
+              userId={user.id}
+              isOpen={notifOpen}
+              onClose={() => setNotifOpen(false)}
+              unreadCount={unreadCount}
+              notifications={notifList}
+              onDismiss={dismissNotif}
+            />
+          </div>
+        )}
+
         {/* User Account controls */}
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {/* User Initials/Emoji Badge */}
             <button
-              onClick={() => setDropdownOpen(!dropdownOpen)}
+              onClick={() => { setDropdownOpen(!dropdownOpen); setNotifOpen(false); }}
               title={`Logged in as ${user.email}. Click to toggle account menu.`}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
