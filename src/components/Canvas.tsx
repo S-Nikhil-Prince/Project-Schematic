@@ -1051,14 +1051,14 @@ export const Canvas: React.FC = () => {
         <defs>
           {/* Fine grid */}
           <pattern id="grid-small" x={panX % (20 * zoom)} y={panY % (20 * zoom)}
-            width={20 * zoom} height={20 * zoom} patternUnits="userSpaceOnUse">
-            <circle cx={20 * zoom} cy={20 * zoom} r={0.6} fill="var(--grid-dot)" opacity={0.4} />
+            width={20 * zoom} height={20 * zoom} patternUnits="userSpaceOnUse" overflow="visible">
+            <circle cx={0} cy={0} r={1.2} fill="var(--grid-dot)" opacity={0.4} />
           </pattern>
           {/* Major grid (every 5 cells) */}
           <pattern id="grid-major" x={panX % (100 * zoom)} y={panY % (100 * zoom)}
-            width={100 * zoom} height={100 * zoom} patternUnits="userSpaceOnUse">
+            width={100 * zoom} height={100 * zoom} patternUnits="userSpaceOnUse" overflow="visible">
             <rect width={100 * zoom} height={100 * zoom} fill="url(#grid-small)" />
-            <circle cx={100 * zoom} cy={100 * zoom} r={1.2} fill="var(--grid-dot)" opacity={0.8} />
+            <circle cx={0} cy={0} r={2.2} fill="var(--grid-dot)" opacity={0.8} />
           </pattern>
           {/* Glow filter */}
           <filter id="glow-blue" x="-50%" y="-50%" width="200%" height="200%">
