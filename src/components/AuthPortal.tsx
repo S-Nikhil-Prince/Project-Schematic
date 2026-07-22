@@ -11,26 +11,50 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [resendingEmail, setResendingEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const { login, signUp } = useAuthStore();
+  const { login, signUp, resendVerification } = useAuthStore();
 
-  // Parse URL hash for any Supabase error redirects
+  // Parse URL hash for Supabase error redirects (e.g. expired verification links)
   useEffect(() => {
     const hash = window.location.hash;
     if (hash && hash.includes('error')) {
       const params = new URLSearchParams(hash.substring(1));
+      const errorCode = params.get('error_code');
       const errorDesc = params.get('error_description');
-      if (errorDesc) {
+      
+      if (errorCode === 'otp_expired') {
+        setErrorMsg('Your verification link has expired. Please enter your email below and click "Resend Verification Email" to get a new link.');
+      } else if (errorDesc) {
         setErrorMsg(errorDesc.replace(/\+/g, ' '));
       }
       window.history.replaceState(null, '', window.location.pathname);
     }
   }, []);
 
+  const handleResendVerification = async () => {
+    if (!email) {
+      setErrorMsg('Please enter your email address first, then click resend.');
+      return;
+    }
+    setResendingEmail(email);
+    setErrorMsg('');
+    const { error } = await resendVerification(email);
+    if (error) {
+      setErrorMsg(error.message);
+      setResendingEmail('');
+    } else {
+      setSuccessMsg('A new verification link has been sent!');
+      setResendingEmail('');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    setSuccessMsg('');
 
     if (!email || !password) {
       setErrorMsg('Please fill in all fields.');
@@ -59,12 +83,17 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
       const { error } = await signUp(email, password, username.trim());
       if (error) {
         setErrorMsg(error.message);
+      } else {
+        setSuccessMsg('Account created! Please check your email for a confirmation link.');
       }
-      // On success, Supabase auto-logs in the user via onAuthStateChange
     } else {
       const { error } = await login(email, password);
       if (error) {
-        setErrorMsg(error.message);
+        if (error.message?.toLowerCase().includes('email not confirmed')) {
+          setErrorMsg('EMAIL_NOT_CONFIRMED');
+        } else {
+          setErrorMsg(error.message);
+        }
       }
     }
 
@@ -102,8 +131,52 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
         color: '#FFFFFF', position: 'relative', zIndex: 10,
         animation: 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
       }}>
-        {/* Form */}
-        <>
+        {successMsg ? (
+          /* Check Email Success Screen */
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, textAlign: 'center', animation: 'fadeIn 0.3s ease-out' }}>
+            {/* Header with Mailbox Icon */}
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 72, height: 72, borderRadius: '50%',
+              background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)',
+              fontSize: 32, boxShadow: '0 8px 24px rgba(139, 92, 246, 0.15)',
+            }}>
+              📧
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <h2 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#A78BFA' }}>Verify Your Email</h2>
+              <p style={{ fontSize: 13, color: '#94A3B8', lineHeight: 1.6, margin: 0 }}>
+                We've sent a verification link to your email address:
+                <strong style={{ color: '#F1F5F9', display: 'block', margin: '6px 0' }}>{email}</strong>
+                Please check your email inbox and click the verification link to activate your account.
+              </p>
+            </div>
+            
+            <div style={{
+              padding: '12px 16px', borderRadius: 12,
+              background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(59, 130, 246, 0.18)',
+              color: '#93C5FD', fontSize: 12, fontWeight: 500, lineHeight: 1.5,
+            }}>
+              ℹ️ Once verified, you will be redirected to <strong style={{ color: '#FFFFFF' }}>schematic-lab.vercel.app</strong> to load your editor automatically.
+            </div>
+
+            <button
+              onClick={() => { setSuccessMsg(''); setIsSignUp(false); }}
+              style={{
+                width: '100%', padding: '12px', borderRadius: 10, border: 'none',
+                background: 'rgba(255, 255, 255, 0.08)', color: '#FFFFFF',
+                fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s',
+                marginTop: 10,
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.15)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'}
+            >
+              Back to Sign In
+            </button>
+          </div>
+        ) : (
+          /* Normal Sign In / Sign Up Form */
+          <>
             {/* Header with Logo */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               <img src="/images/logo.png" alt="SchematicLab Logo" style={{ width: 64, height: 64, objectFit: 'contain' }} />
@@ -225,13 +298,38 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
               </div>
 
               {/* Error Display */}
-              {errorMsg && (
+              {errorMsg && errorMsg !== 'EMAIL_NOT_CONFIRMED' && (
                 <div style={{
                   padding: '10px 14px', borderRadius: 8,
                   background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.18)',
                   color: '#FCA5A5', fontSize: 12.5, fontWeight: 500, lineHeight: 1.4,
                 }}>
                   {errorMsg}
+                </div>
+              )}
+
+              {/* Special "Email not confirmed" error with resend button */}
+              {errorMsg === 'EMAIL_NOT_CONFIRMED' && (
+                <div style={{
+                  padding: '14px 16px', borderRadius: 10,
+                  background: 'rgba(251, 191, 36, 0.06)', border: '1px solid rgba(251, 191, 36, 0.18)',
+                  color: '#FCD34D', fontSize: 12.5, fontWeight: 500, lineHeight: 1.6,
+                  display: 'flex', flexDirection: 'column', gap: 10,
+                }}>
+                  <span>⚠️ Your email hasn't been verified yet. Check your inbox for the confirmation link, or request a new one below.</span>
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={!!resendingEmail}
+                    style={{
+                      padding: '8px 14px', borderRadius: 8, border: 'none',
+                      background: 'rgba(251, 191, 36, 0.15)', color: '#FCD34D',
+                      fontSize: 12, fontWeight: 700, cursor: resendingEmail ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.2s', opacity: resendingEmail ? 0.6 : 1,
+                    }}
+                  >
+                    {resendingEmail ? 'Sending...' : '📧 Resend Verification Email'}
+                  </button>
                 </div>
               )}
 
@@ -278,6 +376,7 @@ export function AuthPortal({ onExploreGuest }: AuthPortalProps) {
               </span>
             </div>
           </>
+        )}
       </div>
     </div>
   );
