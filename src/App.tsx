@@ -188,6 +188,7 @@ export default function App() {
 
         {/* ── Left sidebar ── */}
         <div
+          id="tour-sidebar"
           className="floating-panel"
           style={{
             width: leftCollapsed ? 0 : 224, flexShrink: 0,
@@ -201,7 +202,7 @@ export default function App() {
         </div>
 
         {/* ── Canvas region ── */}
-        <div className="floating-panel" style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+        <div id="tour-canvas" className="floating-panel" style={{ flex: 1, minWidth: 0, position: 'relative' }}>
 
           {/* Left toggle */}
           <CollapseBtn
@@ -225,10 +226,13 @@ export default function App() {
           <LogicAnalyzer />
 
           {/* Zoom controls */}
-          <div style={{
-            position: 'absolute', bottom: 54, left: 16, zIndex: 5,
-            display: 'flex', flexDirection: 'column', gap: 4,
-          }}>
+          <div
+            id="tour-zoom-controls"
+            style={{
+              position: 'absolute', bottom: 54, left: 16, zIndex: 5,
+              display: 'flex', flexDirection: 'column', gap: 4,
+            }}
+          >
             <ZoomBtn icon="+" title="Zoom in (Ctrl =)"  delta={1.2} />
             <ZoomBtn icon="−" title="Zoom out (Ctrl -)" delta={0.83} />
             <ZoomBtn icon="⛶" title="Reset view (F)"   delta={1} reset />
@@ -237,6 +241,7 @@ export default function App() {
 
         {/* ── Right properties panel ── */}
         <div
+          id="tour-properties"
           className="floating-panel"
           style={{
             width: rightCollapsed ? 0 : 248, flexShrink: 0,

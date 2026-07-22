@@ -274,7 +274,7 @@ export const Toolbar: React.FC = () => {
   );
 
   return (
-    <header className="floating-panel" style={{
+    <header id="tour-toolbar" className="floating-panel" style={{
       height: 56, minHeight: 56,
       flexDirection: 'row', alignItems: 'center',
       padding: '0 16px', gap: 16,
@@ -300,52 +300,58 @@ export const Toolbar: React.FC = () => {
       </div>
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none' }}>
-        <BtnGroup>
-          <ToolModeBtn label="Probe" title="Logic Probe (P)" icon={<IconProbe />} active={toolMode === 'PROBE'} onClick={() => setToolMode('PROBE')} />
-          <ToolModeBtn label="Text" title="Add Text Annotation (T)" icon={<IconText />} active={toolMode === 'TEXT'} onClick={() => setToolMode(toolMode === 'TEXT' ? 'SELECT' : 'TEXT')} />
-          <Sep />
-          <ToolBtn label="Rotate" title="Rotate Selection 90° CW (R)" icon={<IconRotate />} onClick={rotateSelected} />
-          <ToolBtn label="Del" title="Delete Selection (Del)" icon={<IconTrash />} variant="danger" onClick={deleteSelected} />
-        </BtnGroup>
+        <div id="tour-tools">
+          <BtnGroup>
+            <ToolModeBtn label="Probe" title="Logic Probe (P)" icon={<IconProbe />} active={toolMode === 'PROBE'} onClick={() => setToolMode('PROBE')} />
+            <ToolModeBtn label="Text" title="Add Text Annotation (T)" icon={<IconText />} active={toolMode === 'TEXT'} onClick={() => setToolMode(toolMode === 'TEXT' ? 'SELECT' : 'TEXT')} />
+            <Sep />
+            <ToolBtn label="Rotate" title="Rotate Selection 90° CW (R)" icon={<IconRotate />} onClick={rotateSelected} />
+            <ToolBtn label="Del" title="Delete Selection (Del)" icon={<IconTrash />} variant="danger" onClick={deleteSelected} />
+          </BtnGroup>
+        </div>
         
         <Sep />
 
         {/* File */}
-        <BtnGroup>
-          <ToolBtn label="New" title="New project" icon={<IconNew />} onClick={() => { if (window.confirm('New project? Unsaved work will be lost.')) newProject(); }} />
-          <ToolBtn label="Save" title="Save project" icon={<IconSave />} onClick={handleSave} />
-          <ToolBtn label="Load" title="Load .json" icon={<IconLoad />} onClick={() => fileInputRef.current?.click()} />
-          {user && (
-            <ToolBtn
-              label="My Cloud"
-              title="Manage cloud projects"
-              icon={
-                <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 10h-.01M17 14h.01M13 14h.01M12 10h.01M11 14h.01M16 10h.01M20 12.58A5 5 0 0 1 18 22H6a5 5 0 0 1-4-8 5 5 0 0 1 8-5 5 5 0 0 1 10 3.58z"></path>
-                </svg>
-              }
-              onClick={() => setProjectListModalOpen(true)}
-            />
-          )}
-          <ToolBtn label="Export" title="Export as PNG" icon={<IconCamera />} onClick={handleExport} />
-        </BtnGroup>
+        <div id="tour-file">
+          <BtnGroup>
+            <ToolBtn label="New" title="New project" icon={<IconNew />} onClick={() => { if (window.confirm('New project? Unsaved work will be lost.')) newProject(); }} />
+            <ToolBtn label="Save" title="Save project" icon={<IconSave />} onClick={handleSave} />
+            <ToolBtn label="Load" title="Load .json" icon={<IconLoad />} onClick={() => fileInputRef.current?.click()} />
+            {user && (
+              <ToolBtn
+                label="My Cloud"
+                title="Manage cloud projects"
+                icon={
+                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 10h-.01M17 14h.01M13 14h.01M12 10h.01M11 14h.01M16 10h.01M20 12.58A5 5 0 0 1 18 22H6a5 5 0 0 1-4-8 5 5 0 0 1 8-5 5 5 0 0 1 10 3.58z"></path>
+                  </svg>
+                }
+                onClick={() => setProjectListModalOpen(true)}
+              />
+            )}
+            <ToolBtn label="Export" title="Export as PNG" icon={<IconCamera />} onClick={handleExport} />
+          </BtnGroup>
+        </div>
 
         <Sep />
 
         {/* View */}
-        <BtnGroup>
-          <ToolBtn label="Undo" title="Ctrl+Z" icon={<IconUndo />} onClick={undo} disabled={!canUndo} />
-          <ToolBtn label="Redo" title="Ctrl+Y" icon={<IconRedo />} onClick={redo} disabled={!canRedo} />
-          <Sep />
-          <ToolBtn label="Tidy" title="Auto-arrange by logic depth" icon={<IconTidy />} onClick={tidyLayout} />
-          <ToolBtn label="Clear" title="Clear workspace" icon={<IconClear />} onClick={() => { if (window.confirm('Clear all components and wires?')) clearWorkspace(); }} variant="warning" />
-        </BtnGroup>
+        <div id="tour-tidy">
+          <BtnGroup>
+            <ToolBtn label="Undo" title="Ctrl+Z" icon={<IconUndo />} onClick={undo} disabled={!canUndo} />
+            <ToolBtn label="Redo" title="Ctrl+Y" icon={<IconRedo />} onClick={redo} disabled={!canRedo} />
+            <Sep />
+            <ToolBtn label="Tidy" title="Auto-arrange by logic depth" icon={<IconTidy />} onClick={tidyLayout} />
+            <ToolBtn label="Clear" title="Clear workspace" icon={<IconClear />} onClick={() => { if (window.confirm('Clear all components and wires?')) clearWorkspace(); }} variant="warning" />
+          </BtnGroup>
+        </div>
 
         <Sep />
 
         {/* Simulation */}
         {!isSimulating ? (
-          <button onClick={runSimulation} style={{
+          <button id="tour-run-btn" onClick={runSimulation} style={{
             display: 'flex', alignItems: 'center', gap: 8,
             padding: '6px 18px', borderRadius: 20, border: 'none',
             background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
@@ -367,7 +373,7 @@ export const Toolbar: React.FC = () => {
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0, position: 'relative' }}>
         {/* Notification Bell */}
         {user && (
-          <div style={{ position: 'relative' }}>
+          <div id="tour-notification-bell" style={{ position: 'relative' }}>
             <button
               onClick={() => { setNotifOpen(!notifOpen); setDropdownOpen(false); }}
               title="Notifications"
@@ -423,7 +429,7 @@ export const Toolbar: React.FC = () => {
 
         {/* User Account controls */}
         {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div id="tour-profile" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {/* User Initials/Emoji Badge */}
             <button
               onClick={() => { setDropdownOpen(!dropdownOpen); setNotifOpen(false); }}
@@ -472,6 +478,8 @@ export const Toolbar: React.FC = () => {
         )}
 
         <button
+          id="tour-theme-toggle"
+          title="Toggle Light/Dark Theme"
           onClick={() => {
             const isLight = document.documentElement.dataset.theme === 'light';
             document.documentElement.dataset.theme = isLight ? 'dark' : 'light';
