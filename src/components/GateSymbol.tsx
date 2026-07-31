@@ -1229,6 +1229,10 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
       case 'ENC83':  return <BoxShape w={w} h={h} label="ENC" sublabel="8→3" />;
       case 'DEC24':  return <BoxShape w={w} h={h} label="DEC" sublabel="2→4" />;
       case 'DEC38':  return <BoxShape w={w} h={h} label="DEC" sublabel="3→8" />;
+      case 'HALFADD':return <BoxShape w={w} h={h} label="HA" sublabel="Half Add" />;
+      case 'FULLADD':return <BoxShape w={w} h={h} label="FA" sublabel="Full Add" />;
+      case 'HALFSUB':return <BoxShape w={w} h={h} label="HS" sublabel="Half Sub" />;
+      case 'FULLSUB':return <BoxShape w={w} h={h} label="FS" sublabel="Full Sub" />;
       default: return null;
     }
   };

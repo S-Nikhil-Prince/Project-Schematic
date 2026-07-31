@@ -91,6 +91,26 @@ const TRUTH_TABLES: Partial<Record<ComponentType, TruthTableDef>> = {
     ],
     note: 'Active output = 1, others = 0',
   },
+  HALFADD: {
+    headers: ['A','B','SUM','COUT'], outputCols: [2,3],
+    rows: [[0,0,0,0],[0,1,1,0],[1,0,1,0],[1,1,0,1]],
+    note: 'SUM = A⊕B, COUT = A·B',
+  },
+  FULLADD: {
+    headers: ['A','B','CIN','SUM','COUT'], outputCols: [3,4],
+    rows: [[0,0,0,0,0],[0,0,1,1,0],[0,1,0,1,0],[0,1,1,0,1],[1,0,0,1,0],[1,0,1,0,1],[1,1,0,0,1],[1,1,1,1,1]],
+    note: 'SUM = A⊕B⊕CIN, COUT = AB+BCIN+ACIN',
+  },
+  HALFSUB: {
+    headers: ['A','B','DIFF','BOUT'], outputCols: [2,3],
+    rows: [[0,0,0,0],[0,1,1,1],[1,0,1,0],[1,1,0,0]],
+    note: "DIFF = A⊕B, BOUT = A'·B",
+  },
+  FULLSUB: {
+    headers: ['A','B','BIN','DIFF','BOUT'], outputCols: [3,4],
+    rows: [[0,0,0,0,0],[0,0,1,1,1],[0,1,0,1,1],[0,1,1,0,1],[1,0,0,1,0],[1,0,1,0,0],[1,1,0,0,0],[1,1,1,1,1]],
+    note: "DIFF = A⊕B⊕BIN, BOUT = A'B+A'BIN+BBIN",
+  },
 };
 
 // ── Truth table renderer ──────────────────────────────────────

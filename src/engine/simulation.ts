@@ -77,6 +77,34 @@ function evalDecoder(type: ComponentType, vals: Record<string, number>): Record<
   return out;
 }
 
+// ── Arithmetic Modules ────────────────────────────────────────
+
+function evalArithmetic(type: ComponentType, vals: Record<string, number>): Record<string, number> {
+  const a = vals['a'] ?? 0;
+  const b = vals['b'] ?? 0;
+  switch (type) {
+    case 'HALFADD': {
+      return { sum: a ^ b, cout: a & b };
+    }
+    case 'FULLADD': {
+      const cin = vals['cin'] ?? 0;
+      const s = a ^ b ^ cin;
+      const c = (a & b) | (b & cin) | (a & cin);
+      return { sum: s, cout: c };
+    }
+    case 'HALFSUB': {
+      return { diff: a ^ b, bout: (~a & b) & 1 };
+    }
+    case 'FULLSUB': {
+      const bin = vals['bin'] ?? 0;
+      const d = a ^ b ^ bin;
+      const bo = ((~a & 1) & b) | ((~a & 1) & bin) | (b & bin);
+      return { diff: d, bout: bo };
+    }
+    default: return {};
+  }
+}
+
 // ── Flip-Flops ────────────────────────────────────────────────
 
 function evalFlipFlop(
@@ -132,6 +160,7 @@ const MUXES = new Set(['MUX2','MUX4','MUX8','MUX16']);
 const DEMUXES = new Set(['DEMUX2','DEMUX4','DEMUX8','DEMUX16']);
 const ENCODERS = new Set(['ENC42','ENC83']);
 const DECODERS = new Set(['DEC24','DEC38']);
+const ARITHMETIC = new Set(['HALFADD','FULLADD','HALFSUB','FULLSUB']);
 const FLIPFLOPS = new Set(['SRLATCH','DFF','JKFF','TFF']);
 const EDGE_FF = new Set(['DFF','JKFF','TFF']);
 const PURE_INPUTS = new Set(['INPUT_0','INPUT_1','TOGGLE','CLOCK','PULSE','BINCTR','DPAD','RNG']);
@@ -218,6 +247,11 @@ export function simulate(
         }
       } else if (DECODERS.has(comp.type)) {
         const outs = evalDecoder(comp.type, comp.pinValues);
+        for (const [k, v] of Object.entries(outs)) {
+          if (updatePin(comp.id, k, v)) changed = true;
+        }
+      } else if (ARITHMETIC.has(comp.type)) {
+        const outs = evalArithmetic(comp.type, comp.pinValues);
         for (const [k, v] of Object.entries(outs)) {
           if (updatePin(comp.id, k, v)) changed = true;
         }

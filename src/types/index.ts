@@ -2,6 +2,7 @@ export type GateType = 'AND' | 'OR' | 'NOT' | 'NAND' | 'NOR' | 'XOR' | 'XNOR';
 export type InputType = 'INPUT_0' | 'INPUT_1' | 'TOGGLE' | 'CLOCK' | 'PULSE' | 'BINCTR' | 'DPAD' | 'RNG';
 export type OutputType = 'LED' | 'PROBE' | 'SEVENSEG' | 'RGBLED' | 'DOTMATRIX';
 export type CounterType = 'UDCOUNTER';
+export type ArithmeticType = 'HALFADD' | 'FULLADD' | 'HALFSUB' | 'FULLSUB';
 export type MuxType = 'MUX2' | 'MUX4' | 'MUX8' | 'MUX16';
 export type DemuxType = 'DEMUX2' | 'DEMUX4' | 'DEMUX8' | 'DEMUX16';
 export type EncoderType = 'ENC42' | 'ENC83';
@@ -17,7 +18,8 @@ export type ComponentType =
   | DemuxType
   | EncoderType
   | DecoderType
-  | FlipFlopType;
+  | FlipFlopType
+  | ArithmeticType;
 
 export type PinRole = 'input' | 'output' | 'select';
 
@@ -99,4 +101,5 @@ export const CATEGORIES = [
   'DEMUX',
   'Encoders',
   'Decoders',
+  'Arithmetic',
 ] as const;

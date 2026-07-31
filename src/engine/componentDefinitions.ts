@@ -329,6 +329,40 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
       p('q0','Q0','output',100,160),
     ],
   },
+
+  // ── Arithmetic Modules ────────────────────────────────────────
+  HALFADD: {
+    type: 'HALFADD', label: 'Half Adder', category: 'Arithmetic',
+    width: 100, height: 80,
+    pins: [
+      p('a','A','input',0,22), p('b','B','input',0,58),
+      p('sum','SUM','output',100,22), p('cout','COUT','output',100,58),
+    ],
+  },
+  FULLADD: {
+    type: 'FULLADD', label: 'Full Adder', category: 'Arithmetic',
+    width: 100, height: 100,
+    pins: [
+      p('a','A','input',0,20), p('b','B','input',0,50), p('cin','CIN','input',0,80),
+      p('sum','SUM','output',100,30), p('cout','COUT','output',100,70),
+    ],
+  },
+  HALFSUB: {
+    type: 'HALFSUB', label: 'Half Subtractor', category: 'Arithmetic',
+    width: 100, height: 80,
+    pins: [
+      p('a','A','input',0,22), p('b','B','input',0,58),
+      p('diff','DIFF','output',100,22), p('bout','BOUT','output',100,58),
+    ],
+  },
+  FULLSUB: {
+    type: 'FULLSUB', label: 'Full Subtractor', category: 'Arithmetic',
+    width: 100, height: 100,
+    pins: [
+      p('a','A','input',0,20), p('b','B','input',0,50), p('bin','BIN','input',0,80),
+      p('diff','DIFF','output',100,30), p('bout','BOUT','output',100,70),
+    ],
+  },
 };
 
 export const SIDEBAR_ORDER: ComponentType[] = [
@@ -341,6 +375,7 @@ export const SIDEBAR_ORDER: ComponentType[] = [
   'DEMUX2','DEMUX4','DEMUX8','DEMUX16',
   'ENC42','ENC83',
   'DEC24','DEC38',
+  'HALFADD','FULLADD','HALFSUB','FULLSUB',
 ];
 
 export function getInitialPinValues(type: ComponentType): Record<string, number> {
