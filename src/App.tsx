@@ -228,6 +228,7 @@ export default function App() {
           {/* Zoom controls */}
           <div
             id="tour-zoom-controls"
+            data-export-ignore="true"
             style={{
               position: 'absolute', bottom: 54, left: 16, zIndex: 5,
               display: 'flex', flexDirection: 'column', gap: 4,

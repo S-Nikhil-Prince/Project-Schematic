@@ -221,7 +221,19 @@ export const Toolbar: React.FC = () => {
     const node = document.getElementById('canvas-container');
     if (!node) return;
     try {
-      const dataUrl = await toPng(node, { backgroundColor: '#0A0E17' });
+      const isLight = document.documentElement?.dataset?.theme === 'light';
+      const bgColor = isLight ? '#F0F4F8' : '#04070F';
+      const dataUrl = await toPng(node, {
+        backgroundColor: bgColor,
+        filter: (domNode: any) => {
+          if (domNode && typeof domNode.getAttribute === 'function') {
+            if (domNode.getAttribute('data-export-ignore') === 'true') {
+              return false;
+            }
+          }
+          return true;
+        },
+      });
       const link = document.createElement('a');
       link.download = `${projectName}.png`;
       link.href = dataUrl;

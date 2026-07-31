@@ -1281,7 +1281,7 @@ export const Canvas: React.FC = () => {
 
       {/* Empty state */}
       {components.length === 0 && (
-        <div style={{
+        <div data-export-ignore="true" style={{
           position: 'absolute', inset: 0, display: 'flex',
           flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
           pointerEvents: 'none',
@@ -1342,13 +1342,13 @@ export const Canvas: React.FC = () => {
       {showDemo && <GuidedTour onClose={() => setShowDemo(false)} />}
 
       {/* Top-left crosshair */}
-      <svg style={{ position: 'absolute', top: 24, left: 24, pointerEvents: 'none', opacity: 0.5 }} width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth={1.5}>
+      <svg data-export-ignore="true" style={{ position: 'absolute', top: 24, left: 24, pointerEvents: 'none', opacity: 0.5 }} width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth={1.5}>
         <line x1={12} y1={2} x2={12} y2={22} />
         <line x1={2} y1={12} x2={22} y2={12} />
       </svg>
 
       {/* Zoom level indicator */}
-      <div style={{
+      <div data-export-ignore="true" style={{
         position: 'absolute', bottom: 16, right: 16, zIndex: 5,
         background: 'var(--panel2)',
         border: '1px solid var(--border)',
@@ -1361,7 +1361,7 @@ export const Canvas: React.FC = () => {
 
       {/* Pan mode indicator */}
       {spaceDown && (
-        <div style={{
+        <div data-export-ignore="true" style={{
           position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)',
           background: 'var(--panel)', border: '1px solid var(--border2)',
           borderRadius: 8, padding: '5px 16px',
@@ -1384,6 +1384,7 @@ export const Canvas: React.FC = () => {
           <>
             {/* Color picker pill — floats above the textarea */}
             <div
+              data-export-ignore="true"
               onMouseDown={(e) => e.preventDefault()}
               style={{
                 position: 'absolute',
