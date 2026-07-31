@@ -1341,6 +1341,25 @@ export const Canvas: React.FC = () => {
       {/* Guided Tour Spotlight */}
       {showDemo && <GuidedTour onClose={() => setShowDemo(false)} />}
 
+      {/* Signature Watermark Overlay (Top-Left corner) */}
+      <div style={{
+        position: 'absolute', top: 16, left: 20, zIndex: 4,
+        pointerEvents: 'none', display: 'flex', alignItems: 'center',
+      }}>
+        <img
+          src="/images/Signature Light.png"
+          alt="Signature"
+          className="sig-img-light"
+          style={{ height: 50, width: 'auto', objectFit: 'contain' }}
+        />
+        <img
+          src="/images/Signature Dark.png"
+          alt="Signature"
+          className="sig-img-dark"
+          style={{ height: 50, width: 'auto', objectFit: 'contain' }}
+        />
+      </div>
+
       {/* Top-left crosshair */}
       <svg data-export-ignore="true" style={{ position: 'absolute', top: 24, left: 24, pointerEvents: 'none', opacity: 0.5 }} width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth={1.5}>
         <line x1={12} y1={2} x2={12} y2={22} />

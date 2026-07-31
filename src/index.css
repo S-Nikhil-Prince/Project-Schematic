@@ -60,6 +60,20 @@
   --shadow-lg:   0 12px 40px rgba(0,0,0,0.15);
 }
 
+/* Signature Watermark Overlay */
+.sig-img-dark {
+  display: block !important;
+}
+.sig-img-light {
+  display: none !important;
+}
+:root[data-theme='light'] .sig-img-dark {
+  display: none !important;
+}
+:root[data-theme='light'] .sig-img-light {
+  display: block !important;
+}
+
 html, body, #root {
   height: 100%;
   width: 100%;
