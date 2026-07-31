@@ -111,7 +111,7 @@ export function ProjectListModal({ isOpen, onClose, userId }: ProjectListModalPr
             My Saved Projects
           </h2>
           <p style={{ fontSize: 13, color: '#94A3B8', marginTop: 4, marginBottom: 0 }}>
-            Select a project to load onto the canvas
+            Select a project to Load
           </p>
         </div>
 

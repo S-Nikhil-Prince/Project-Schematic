@@ -336,7 +336,7 @@ export const Sidebar: React.FC = () => {
           <line x1={8} y1={5} x2={8} y2={8.5} />
           <circle cx={8} cy={11} r={0.5} fill="#475569" />
         </svg>
-        Drag to canvas to place a component
+        Drag and Drop Components onto the Schematic Window
       </div>
     </aside>
   );

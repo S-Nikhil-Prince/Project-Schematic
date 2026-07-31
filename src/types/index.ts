@@ -1,6 +1,6 @@
 export type GateType = 'AND' | 'OR' | 'NOT' | 'NAND' | 'NOR' | 'XOR' | 'XNOR';
 export type InputType = 'INPUT_0' | 'INPUT_1' | 'TOGGLE' | 'CLOCK' | 'PULSE' | 'BINCTR' | 'DPAD' | 'RNG';
-export type OutputType = 'LED' | 'PROBE' | 'SEVENSEG' | 'RGBLED' | 'DOTMATRIX';
+export type OutputType = 'LED' | 'PROBE' | 'SEVENSEG' | 'RGBLED' | 'DOTMATRIX' | 'BIN2DEC' | 'BIN2OCT' | 'BIN2HEX';
 export type CounterType = 'UDCOUNTER';
 export type ArithmeticType = 'HALFADD' | 'FULLADD' | 'HALFSUB' | 'FULLSUB';
 export type MuxType = 'MUX2' | 'MUX4' | 'MUX8' | 'MUX16';

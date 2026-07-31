@@ -563,7 +563,7 @@ export const Toolbar: React.FC = () => {
 
                 {/* Custom Emoji Input */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CUSTOM AVATAR ICON (EMOJI)</span>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.05em' }}>CUSTOM PROFILE ICON (EMOJI)</span>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <input
                       type="text"
@@ -595,7 +595,7 @@ export const Toolbar: React.FC = () => {
                     </button>
                   </div>
                   {!isEmojiValid && customEmoji.length > 0 && (
-                    <span style={{ fontSize: 9, color: '#F87171', textAlign: 'center' }}>Please enter exactly 1 character/emoji</span>
+                    <span style={{ fontSize: 9, color: '#F87171', textAlign: 'center' }}>Enter an emoji</span>
                   )}
                 </div>
 

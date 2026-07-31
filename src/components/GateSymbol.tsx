@@ -261,33 +261,35 @@ const SEG_MAP: boolean[][] = [
 
 const HEX_CHARS = ['0','1','2','3','4','5','6','7','8','9','A','b','C','d','E','F'];
 
-function SevenSegShape({ w: _w, h: _h, pinValues, isSimulating }: {
+function SevenSegShape({ w: _w, h: _h, pinValues }: {
   w: number; h: number;
   pinValues: Record<string, number>;
-  isSimulating: boolean;
 }) {
   const isLight = document.documentElement?.dataset?.theme === 'light';
 
-  const digit = isSimulating
-    ? ((pinValues['d0'] ?? 0) | ((pinValues['d1'] ?? 0) << 1) | ((pinValues['d2'] ?? 0) << 2) | ((pinValues['d3'] ?? 0) << 3))
-    : -1;
+  // Direct segment control from pins a, b, c, d, e, f, g
+  const segs = [
+    (pinValues['a'] ?? 0) === 1,
+    (pinValues['b'] ?? 0) === 1,
+    (pinValues['c'] ?? 0) === 1,
+    (pinValues['d'] ?? 0) === 1,
+    (pinValues['e'] ?? 0) === 1,
+    (pinValues['f'] ?? 0) === 1,
+    (pinValues['g'] ?? 0) === 1,
+  ];
 
-  const segs = digit >= 0 ? SEG_MAP[digit] : Array(7).fill(false);
+  // Geometry — centered vertically (sy=33) and horizontally (sx=22)
+  const T = 5;    // segment thickness
+  const SV = 24;  // vertical segment length
+  const SL = 28;  // horizontal segment length
+  const sx = 22;  // segment area left x
+  const sy = 33;  // segment area top y (centered vertically)
 
-  // Geometry — fits inside a 60×80 component
-  const T = 4;   // segment thickness
-  const SV = 22; // vertical segment length
-  const SL = 28; // horizontal segment length
-  const sx = 13; // segment area left x
-  const sy = 8;  // segment area top y
-
-  const ON_CLR    = '#FF3838';
-  const OFF_CLR   = isLight ? '#E2E8F0' : '#1A0404';
-  const ON_GLOW   = `drop-shadow(0 0 5px ${ON_CLR}bb) drop-shadow(0 0 10px ${ON_CLR}44)`;
+  const ON_CLR    = '#10B981';
+  const OFF_CLR   = isLight ? '#E2E8F0' : '#041C12';
+  const ON_GLOW   = `drop-shadow(0 0 6px ${ON_CLR}bb) drop-shadow(0 0 12px ${ON_CLR}44)`;
   const panelBg   = isLight ? '#F1F5F9' : 'var(--gs-seg-panel)';
-  const strokeClr = isLight ? '#E2E8F0' : '#FF383820';
-  const textClr   = digit >= 0 ? ON_CLR : (isLight ? '#94A3B8' : '#2A0808');
-  const chipClr   = isLight ? '#64748B60' : '#FF383840';
+  const strokeClr = isLight ? '#E2E8F0' : '#10B98130';
   const stubClr   = isLight ? '#94A3B8' : '#334155';
 
   // [x, y, w, h] for each segment: a b c d e f g
@@ -301,14 +303,13 @@ function SevenSegShape({ w: _w, h: _h, pinValues, isSimulating }: {
     [sx+2,        sy+T+SV,          SL, T],   // g middle
   ];
 
-  const cx = sx + (2 + SL + T) / 2 + 1; // horizontal center of display
+  const pinYs = [15, 30, 45, 60, 75, 90, 105];
 
   return (
     <g>
       {/* Panel background */}
-      <rect x={11} y={4} width={46} height={67} rx={5} style={{ fill: panelBg }} />
-      {/* Segment-off ambient glow so panel doesn't look dead */}
-      <rect x={11} y={4} width={46} height={67} rx={5}
+      <rect x={12} y={5} width={58} height={115} rx={6} style={{ fill: panelBg }} />
+      <rect x={12} y={5} width={58} height={115} rx={6}
         fill="none" stroke={strokeClr} strokeWidth={1} />
 
       {/* Segments */}
@@ -322,32 +323,146 @@ function SevenSegShape({ w: _w, h: _h, pinValues, isSimulating }: {
         />
       ))}
 
-      {/* Decimal point (cosmetic, always dim) */}
-      <circle cx={sx+2+SL+T+4} cy={sy+T+SV+T+SV+T-3} r={2.5}
+      {/* Decimal point */}
+      <circle cx={sx+2+SL+T+3} cy={sy+T+SV+T+SV+T-3} r={2.5}
         fill={OFF_CLR} />
 
-      {/* Digit label below segments */}
-      <text
-        x={cx} y={sy + T + SV + T + SV + T + 10}
-        textAnchor="middle" fontSize={9} fontWeight={700}
-        fill={textClr}
-        fontFamily="JetBrains Mono, monospace"
-        style={{ filter: digit >= 0 ? `drop-shadow(0 0 4px ${ON_CLR}80)` : 'none' }}
-      >
-        {digit >= 0 ? `0x${HEX_CHARS[digit]}` : '- -'}
-      </text>
-
-      {/* "HEX" type chip at top-right of panel */}
-      <text x={53} y={12} textAnchor="end" fontSize={6} fontWeight={600}
-        fill={chipClr} fontFamily="Inter, sans-serif" letterSpacing="0.5">
-        HEX
+      {/* Label at top-right */}
+      <text x={64} y={14} textAnchor="end" fontSize={6} fontWeight={600}
+        fill="var(--gs-text-dim)" fontFamily="Inter, sans-serif" letterSpacing="0.5">
+        7-SEG
       </text>
 
       {/* Pin stubs on left */}
-      <line x1={0} y1={14} x2={11} y2={14} stroke={stubClr} strokeWidth={1.5} />
-      <line x1={0} y1={31} x2={11} y2={31} stroke={stubClr} strokeWidth={1.5} />
-      <line x1={0} y1={52} x2={11} y2={52} stroke={stubClr} strokeWidth={1.5} />
-      <line x1={0} y1={68} x2={11} y2={68} stroke={stubClr} strokeWidth={1.5} />
+      {pinYs.map((py, idx) => (
+        <line key={idx} x1={0} y1={py} x2={12} y2={py} stroke={stubClr} strokeWidth={1.5} />
+      ))}
+    </g>
+  );
+}
+
+// ── 8-Bit Binary Display ──────────────────────────────────────
+
+function Bin2DecShape({ w, h, pinValues }: { w: number; h: number; pinValues: Record<string, number> }) {
+  const isLight = document.documentElement?.dataset?.theme === 'light';
+  let val = 0;
+  for (let i = 0; i < 8; i++) {
+    if (pinValues[`d${i}`] === 1) val |= (1 << i);
+  }
+  const binStr = val.toString(2).padStart(8, '0');
+  const decStr = val.toString(10);
+  const hexStr = '0x' + val.toString(16).toUpperCase().padStart(2, '0');
+  const octStr = '0o' + val.toString(8).padStart(3, '0');
+
+  return (
+    <g>
+      {/* Main card background */}
+      <rect x={12} y={5} width={w - 16} height={h - 10} rx={6}
+        fill={isLight ? '#F8FAFC' : '#06101E'}
+        stroke={isLight ? '#CBD5E1' : '#3B82F640'} strokeWidth={1} />
+      <text x={(w + 8) / 2} y={20} textAnchor="middle" fontSize={7.5} fontWeight={700}
+        fill="#3B82F6" letterSpacing="0.08em" fontFamily="JetBrains Mono, monospace">
+        8-BIT ALL DISPLAY
+      </text>
+
+      {/* Primary Display Box (Displays binary number in a single line) */}
+      <rect x={18} y={26} width={w - 28} height={42} rx={5}
+        fill={isLight ? '#0F172A' : '#020617'}
+        stroke="#3B82F660" strokeWidth={1.5}
+        style={{ filter: 'drop-shadow(0 0 6px rgba(59,130,246,0.25))' }} />
+      <text x={(w + 8) / 2} y={53} textAnchor="middle" fontSize={17} fontWeight={800}
+        fill="#60A5FA" letterSpacing="0.08em" fontFamily="JetBrains Mono, monospace"
+        style={{ filter: 'drop-shadow(0 0 8px rgba(96,165,250,0.6))' }}>
+        {binStr}
+      </text>
+
+      {/* Values OUTSIDE primary display box below it */}
+      <g transform="translate(0, 76)">
+        <text x={(w + 8) / 2} y={15} textAnchor="middle" fontSize={9.5} fontWeight={700}
+          fill="#38BDF8" fontFamily="JetBrains Mono, monospace">
+          DEC : {decStr}
+        </text>
+        <text x={(w + 8) / 2} y={34} textAnchor="middle" fontSize={9.5} fontWeight={700}
+          fill="#F472B6" fontFamily="JetBrains Mono, monospace">
+          HEX : {hexStr}
+        </text>
+        <text x={(w + 8) / 2} y={53} textAnchor="middle" fontSize={9.5} fontWeight={700}
+          fill="#C084FC" fontFamily="JetBrains Mono, monospace">
+          OCT : {octStr}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+// ── 4-Bit Binary to Octal Display ─────────────────────────────
+
+function Bin2OctShape({ w, h, pinValues }: { w: number; h: number; pinValues: Record<string, number> }) {
+  const isLight = document.documentElement?.dataset?.theme === 'light';
+  let val = 0;
+  for (let i = 0; i < 4; i++) {
+    if (pinValues[`d${i}`] === 1) val |= (1 << i);
+  }
+  const str = val.toString(8).padStart(2, '0');
+
+  return (
+    <g>
+      <rect x={12} y={5} width={w - 16} height={h - 10} rx={6}
+        fill={isLight ? '#F8FAFC' : '#0B132B'}
+        stroke={isLight ? '#CBD5E1' : '#8B5CF640'} strokeWidth={1} />
+      <text x={(w + 8) / 2} y={20} textAnchor="middle" fontSize={7.5} fontWeight={700}
+        fill="#8B5CF6" letterSpacing="0.06em" fontFamily="JetBrains Mono, monospace">
+        OCTAL
+      </text>
+      {/* Readout */}
+      <rect x={16} y={26} width={w - 24} height={38} rx={5}
+        fill={isLight ? '#0F172A' : '#030712'}
+        stroke="#8B5CF650" strokeWidth={1} />
+      <text x={(w + 8) / 2} y={52} textAnchor="middle" fontSize={22} fontWeight={800}
+        fill="#C084FC" fontFamily="JetBrains Mono, monospace"
+        style={{ filter: 'drop-shadow(0 0 8px rgba(192,132,252,0.5))' }}>
+        {str}
+      </text>
+      <text x={(w + 8) / 2} y={76} textAnchor="middle" fontSize={7}
+        fill="var(--gs-text-muted)" fontFamily="JetBrains Mono, monospace">
+        BIN: {val.toString(2).padStart(4, '0')}
+      </text>
+    </g>
+  );
+}
+
+// ── 4-Bit Binary to Hex Display ───────────────────────────────
+
+function Bin2HexShape({ w, h, pinValues }: { w: number; h: number; pinValues: Record<string, number> }) {
+  const isLight = document.documentElement?.dataset?.theme === 'light';
+  let val = 0;
+  for (let i = 0; i < 4; i++) {
+    if (pinValues[`d${i}`] === 1) val |= (1 << i);
+  }
+  const str = val.toString(16).toUpperCase();
+
+  return (
+    <g>
+      <rect x={12} y={5} width={w - 16} height={h - 10} rx={6}
+        fill={isLight ? '#F8FAFC' : '#140D26'}
+        stroke={isLight ? '#CBD5E1' : '#EC489940'} strokeWidth={1} />
+      <text x={(w + 8) / 2} y={20} textAnchor="middle" fontSize={7.5} fontWeight={700}
+        fill="#EC4899" letterSpacing="0.06em" fontFamily="JetBrains Mono, monospace">
+        HEX
+      </text>
+      {/* Readout */}
+      <rect x={16} y={26} width={w - 24} height={38} rx={5}
+        fill={isLight ? '#0F172A' : '#030712'}
+        stroke="#EC489950" strokeWidth={1} />
+      <text x={(w + 8) / 2} y={53} textAnchor="middle" fontSize={24} fontWeight={800}
+        fill="#F472B6" fontFamily="JetBrains Mono, monospace"
+        style={{ filter: 'drop-shadow(0 0 8px rgba(244,114,182,0.5))' }}>
+        {str}
+      </text>
+      <text x={(w + 8) / 2} y={76} textAnchor="middle" fontSize={7}
+        fill="var(--gs-text-muted)" fontFamily="JetBrains Mono, monospace">
+        BIN: {val.toString(2).padStart(4, '0')}
+      </text>
     </g>
   );
 }
@@ -1163,13 +1278,16 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
   const isGate    = ['AND','OR','NOT','NAND','NOR','XOR','XNOR'].includes(type);
   const isFF      = ['SRLATCH','DFF','JKFF','TFF'].includes(type);
   const isSevSeg  = type === 'SEVENSEG';
+  const isBin2Dec = type === 'BIN2DEC';
+  const isBin2Oct = type === 'BIN2OCT';
+  const isBin2Hex = type === 'BIN2HEX';
   const isBinCtr  = type === 'BINCTR';
   const isDpad    = type === 'DPAD';
   const isDotMat  = type === 'DOTMATRIX';
   const isRgbLed  = type === 'RGBLED';
   const isUdCtr   = type === 'UDCOUNTER';
   const isRng     = type === 'RNG';
-  const hasOwnPanel = isGate || isSevSeg || isBinCtr || isDpad || isDotMat || isRgbLed || isUdCtr || isRng;
+  const hasOwnPanel = isGate || isSevSeg || isBin2Dec || isBin2Oct || isBin2Hex || isBinCtr || isDpad || isDotMat || isRgbLed || isUdCtr || isRng;
 
   // Unique gradient ID per gate type to avoid SVG ID collisions across instances
   const [idSuffix] = React.useState(() => Math.random().toString(36).slice(2, 8));
@@ -1193,7 +1311,13 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
       case 'PROBE':
         return <ProbeShape w={w} h={h} val={isSimulating ? (pinValues['in'] ?? 0) : 0} />;
       case 'SEVENSEG':
-        return <SevenSegShape w={w} h={h} pinValues={pinValues} isSimulating={isSimulating} />;
+        return <SevenSegShape w={w} h={h} pinValues={pinValues} />;
+      case 'BIN2DEC':
+        return <Bin2DecShape w={w} h={h} pinValues={pinValues} />;
+      case 'BIN2OCT':
+        return <Bin2OctShape w={w} h={h} pinValues={pinValues} />;
+      case 'BIN2HEX':
+        return <Bin2HexShape w={w} h={h} pinValues={pinValues} />;
       case 'INPUT_0':
       case 'INPUT_1':
       case 'TOGGLE':

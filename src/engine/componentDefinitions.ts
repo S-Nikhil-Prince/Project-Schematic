@@ -106,12 +106,49 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
   },
   SEVENSEG: {
     type: 'SEVENSEG', label: '7-Segment Display', category: 'Outputs',
-    width: 60, height: 80,
+    width: 75, height: 125,
     pins: [
-      p('d3','D3','input',0,14),
-      p('d2','D2','input',0,31),
-      p('d1','D1','input',0,52),
-      p('d0','D0','input',0,68),
+      p('a','A','input',0,15),
+      p('b','B','input',0,30),
+      p('c','C','input',0,45),
+      p('d','D','input',0,60),
+      p('e','E','input',0,75),
+      p('f','F','input',0,90),
+      p('g','G','input',0,105),
+    ],
+  },
+  BIN2DEC: {
+    type: 'BIN2DEC', label: '8-Bit Bin Display', category: 'Outputs',
+    width: 140, height: 160,
+    pins: [
+      p('d7','D7','input',0,16),
+      p('d6','D6','input',0,34),
+      p('d5','D5','input',0,52),
+      p('d4','D4','input',0,70),
+      p('d3','D3','input',0,88),
+      p('d2','D2','input',0,106),
+      p('d1','D1','input',0,124),
+      p('d0','D0','input',0,142),
+    ],
+  },
+  BIN2OCT: {
+    type: 'BIN2OCT', label: '4-Bit Bin to Oct', category: 'Outputs',
+    width: 85, height: 95,
+    pins: [
+      p('d3','D3','input',0,18),
+      p('d2','D2','input',0,38),
+      p('d1','D1','input',0,58),
+      p('d0','D0','input',0,78),
+    ],
+  },
+  BIN2HEX: {
+    type: 'BIN2HEX', label: '4-Bit Bin to Hex', category: 'Outputs',
+    width: 85, height: 95,
+    pins: [
+      p('d3','D3','input',0,18),
+      p('d2','D2','input',0,38),
+      p('d1','D1','input',0,58),
+      p('d0','D0','input',0,78),
     ],
   },
 
@@ -368,7 +405,7 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
 export const SIDEBAR_ORDER: ComponentType[] = [
   'AND','OR','NOT','NAND','NOR','XOR','XNOR',
   'INPUT_0','INPUT_1','TOGGLE','CLOCK','PULSE','BINCTR',
-  'LED','PROBE','SEVENSEG',
+  'LED','PROBE','SEVENSEG','BIN2DEC','BIN2OCT','BIN2HEX',
   'DPAD','RNG','RGBLED','DOTMATRIX','UDCOUNTER',
   'SRLATCH','DFF','JKFF','TFF',
   'MUX2','MUX4','MUX8','MUX16',
