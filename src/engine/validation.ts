@@ -2,7 +2,14 @@ import type { PlacedComponent, Wire, ValidationError } from '../types';
 import { COMPONENT_DEFS } from './componentDefinitions';
 
 const PURE_INPUTS = new Set(['INPUT_0','INPUT_1','TOGGLE','CLOCK','PULSE','BINCTR']);
-const PURE_OUTPUTS = new Set(['LED','PROBE','SEVENSEG']);
+const PURE_OUTPUTS = new Set(['LED','PROBE','SEVENSEG','BIN2DEC','BIN2OCT','BIN2HEX','RGBLED','DOTMATRIX']);
+
+// Display components where input pins are optional (unconnected inputs default to 0)
+const OPTIONAL_INPUT_COMPONENTS = new Set([
+  'BIN2DEC',
+  'BIN2OCT',
+  'BIN2HEX',
+]);
 
 export function validateCircuit(
   components: PlacedComponent[],
@@ -42,6 +49,7 @@ export function validateCircuit(
 
   for (const comp of components) {
     if (PURE_INPUTS.has(comp.type)) continue;
+    if (OPTIONAL_INPUT_COMPONENTS.has(comp.type)) continue;
     const def = COMPONENT_DEFS[comp.type];
 
     // Check all required input and select pins
