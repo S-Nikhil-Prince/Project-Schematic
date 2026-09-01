@@ -207,8 +207,8 @@ export const useCircuitStore = create<CircuitStore>()(
           if (sel.has(w.id) || (sel.has(w.fromComponent) && sel.has(w.toComponent))) {
             if (w.waypoints) {
               for (const wp of w.waypoints) {
-                wp.x = snap20(wp.x + dx);
-                wp.y = snap20(wp.y + dy);
+                wp.x = Math.round(wp.x + dx);
+                wp.y = Math.round(wp.y + dy);
               }
             }
           }
@@ -273,7 +273,7 @@ export const useCircuitStore = create<CircuitStore>()(
             // Both ends in the selection: rotate waypoints with the group
             w.waypoints = (w.waypoints ?? []).map(wp => {
               const dx = wp.x - gcx, dy = wp.y - gcy;
-              return { x: snap20(gcx - dy), y: snap20(gcy + dx) };
+              return { x: Math.round(gcx - dy), y: Math.round(gcy + dx) };
             });
           } else if (fromSel || toSel) {
             // One end moved: clear waypoints so wire re-routes straight
@@ -588,8 +588,8 @@ export const useCircuitStore = create<CircuitStore>()(
               fromComponent: newFrom,
               toComponent: newTo,
               waypoints: oldW.waypoints ? oldW.waypoints.map((wp: any) => ({
-                x: snap20(wp.x + offsetX),
-                y: snap20(wp.y + offsetY)
+                x: Math.round(wp.x + offsetX),
+                y: Math.round(wp.y + offsetY)
               })) : []
             });
           }

@@ -653,7 +653,7 @@ export const Canvas: React.FC = () => {
 
   const handleWireBranch = useCallback((wire: Wire, cx: number, cy: number) => {
     const pos = toCanvas(cx, cy);
-    useCircuitStore.getState().branchWire(wire.id, { x: snap20(pos.x), y: snap20(pos.y) });
+    useCircuitStore.getState().branchWire(wire.id, { x: Math.round(pos.x), y: Math.round(pos.y) });
   }, [toCanvas]);
 
   const handleBgMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
@@ -736,7 +736,7 @@ export const Canvas: React.FC = () => {
       }
       // Single click on empty canvas → add waypoint
       const pos = toCanvas(e.clientX, e.clientY);
-      addWaypoint({ x: snap20(pos.x), y: snap20(pos.y) });
+      addWaypoint({ x: Math.round(pos.x), y: Math.round(pos.y) });
       return;
     }
 
@@ -769,7 +769,7 @@ export const Canvas: React.FC = () => {
     }
 
     if (wpDrag) {
-      moveWaypoint(wpDrag.wireId, wpDrag.wpIndex, snap20(pos.x), snap20(pos.y));
+      moveWaypoint(wpDrag.wireId, wpDrag.wpIndex, Math.round(pos.x), Math.round(pos.y));
       return;
     }
 

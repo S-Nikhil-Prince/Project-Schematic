@@ -3,9 +3,9 @@ export type InputType = 'INPUT_0' | 'INPUT_1' | 'TOGGLE' | 'CLOCK' | 'PULSE' | '
 export type OutputType = 'LED' | 'PROBE' | 'SEVENSEG' | 'RGBLED' | 'DOTMATRIX' | 'BIN2DEC' | 'BIN2OCT' | 'BIN2HEX';
 export type CounterType = 'UDCOUNTER';
 export type ArithmeticType = 'HALFADD' | 'FULLADD' | 'HALFSUB' | 'FULLSUB';
-export type MuxType = 'MUX2' | 'MUX4' | 'MUX8' | 'MUX16';
+export type MuxType = 'MUX2' | 'MUX4' | 'MUX8' | 'MUX16' | 'MUX8_3BIT';
 export type DemuxType = 'DEMUX2' | 'DEMUX4' | 'DEMUX8' | 'DEMUX16';
-export type EncoderType = 'ENC42' | 'ENC83';
+export type EncoderType = 'ENC42' | 'ENC83' | 'PRIENC42' | 'PRIENC83';
 export type DecoderType = 'DEC24' | 'DEC38';
 export type FlipFlopType = 'SRLATCH' | 'DFF' | 'JKFF' | 'TFF';
 

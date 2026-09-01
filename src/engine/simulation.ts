@@ -58,10 +58,28 @@ function evalEncoder(type: ComponentType, vals: Record<string, number>): Record<
     for (let i = 3; i >= 0; i--) if (vals[`d${i}`] === 1) { enc = i; break; }
     return { y0: enc & 1, y1: (enc >> 1) & 1 };
   }
-  // ENC83
-  let enc = 0;
-  for (let i = 7; i >= 0; i--) if (vals[`d${i}`] === 1) { enc = i; break; }
-  return { y0: enc & 1, y1: (enc >> 1) & 1, y2: (enc >> 2) & 1 };
+  if (type === 'ENC83') {
+    let enc = 0;
+    for (let i = 7; i >= 0; i--) if (vals[`d${i}`] === 1) { enc = i; break; }
+    return { y0: enc & 1, y1: (enc >> 1) & 1, y2: (enc >> 2) & 1 };
+  }
+  if (type === 'PRIENC42') {
+    for (let i = 3; i >= 0; i--) {
+      if (vals[`d${i}`] === 1) {
+        return { y0: i & 1, y1: (i >> 1) & 1, v: 1 };
+      }
+    }
+    return { y0: 0, y1: 0, v: 0 };
+  }
+  if (type === 'PRIENC83') {
+    for (let i = 7; i >= 0; i--) {
+      if (vals[`d${i}`] === 1) {
+        return { y0: i & 1, y1: (i >> 1) & 1, y2: (i >> 2) & 1, v: 1 };
+      }
+    }
+    return { y0: 0, y1: 0, y2: 0, v: 0 };
+  }
+  return {};
 }
 
 // ── Decoders ──────────────────────────────────────────────────
@@ -156,9 +174,9 @@ function evalFlipFlop(
 // ── Main propagation ──────────────────────────────────────────
 
 const GATES = new Set(['AND','OR','NOT','NAND','NOR','XOR','XNOR']);
-const MUXES = new Set(['MUX2','MUX4','MUX8','MUX16']);
+const MUXES = new Set(['MUX2','MUX4','MUX8','MUX16','MUX8_3BIT']);
 const DEMUXES = new Set(['DEMUX2','DEMUX4','DEMUX8','DEMUX16']);
-const ENCODERS = new Set(['ENC42','ENC83']);
+const ENCODERS = new Set(['ENC42','ENC83','PRIENC42','PRIENC83']);
 const DECODERS = new Set(['DEC24','DEC38']);
 const ARITHMETIC = new Set(['HALFADD','FULLADD','HALFSUB','FULLSUB']);
 const FLIPFLOPS = new Set(['SRLATCH','DFF','JKFF','TFF']);
@@ -233,8 +251,18 @@ export function simulate(
         const val = evalGate(comp.type, inputs);
         if (updatePin(comp.id, 'out', val)) changed = true;
       } else if (MUXES.has(comp.type)) {
-        const val = evalMux(comp.type, comp.pinValues);
-        if (updatePin(comp.id, 'out', val)) changed = true;
+        if (comp.type === 'MUX8_3BIT') {
+          const s = ((comp.pinValues['s2'] ?? 0) << 2) | ((comp.pinValues['s1'] ?? 0) << 1) | (comp.pinValues['s0'] ?? 0);
+          const y2 = comp.pinValues[`i${s}_2`] ?? 0;
+          const y1 = comp.pinValues[`i${s}_1`] ?? 0;
+          const y0 = comp.pinValues[`i${s}_0`] ?? 0;
+          if (updatePin(comp.id, 'y2', y2)) changed = true;
+          if (updatePin(comp.id, 'y1', y1)) changed = true;
+          if (updatePin(comp.id, 'y0', y0)) changed = true;
+        } else {
+          const val = evalMux(comp.type, comp.pinValues);
+          if (updatePin(comp.id, 'out', val)) changed = true;
+        }
       } else if (DEMUXES.has(comp.type)) {
         const outs = evalDemux(comp.type, comp.pinValues);
         for (const [k, v] of Object.entries(outs)) {

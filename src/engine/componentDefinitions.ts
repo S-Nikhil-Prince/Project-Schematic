@@ -191,6 +191,26 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
       p('out','Y','output',120,247),
     ],
   },
+  MUX8_3BIT: {
+    type: 'MUX8_3BIT', label: '3-Bit 8:1 MUX', category: 'MUX',
+    width: 140, height: 530,
+    pins: [
+      // 8 input channels, each 3 bits wide (I0[2..0] through I7[2..0])
+      ...Array.from({ length: 8 }, (_, i) => [
+        p(`i${i}_2`, `I${i}[2]`, 'input', 0, 20 + (i * 3 + 0) * 21),
+        p(`i${i}_1`, `I${i}[1]`, 'input', 0, 20 + (i * 3 + 1) * 21),
+        p(`i${i}_0`, `I${i}[0]`, 'input', 0, 20 + (i * 3 + 2) * 21),
+      ]).flat(),
+      // 3 select lines (S2=MSB, S0=LSB) on bottom
+      p('s0', 'S0', 'select', 30, 530),
+      p('s1', 'S1', 'select', 70, 530),
+      p('s2', 'S2', 'select', 110, 530),
+      // 3-bit output channel (Y2..Y0) on right
+      p('y2', 'Y2', 'output', 140, 235),
+      p('y1', 'Y1', 'output', 140, 265),
+      p('y0', 'Y0', 'output', 140, 295),
+    ],
+  },
 
   // ── DEMUX ─────────────────────────────────────────────────────
   DEMUX2: {
@@ -248,6 +268,30 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
     pins: [
       ...Array.from({length:8},(_,i)=>p(`d${i}`,`D${i}`,'input',0,22+i*27)),
       p('y0','Y0','output',100,52), p('y1','Y1','output',100,127), p('y2','Y2','output',100,202),
+    ],
+  },
+  PRIENC42: {
+    type: 'PRIENC42', label: '4:2 Priority Encoder', category: 'Encoders',
+    width: 100, height: 140,
+    pins: [
+      p('d0','D0','input',0,25),
+      p('d1','D1','input',0,55),
+      p('d2','D2','input',0,85),
+      p('d3','D3','input',0,115),
+      p('y1','Y1','output',100,35),
+      p('y0','Y0','output',100,70),
+      p('v', 'V', 'output',100,105),
+    ],
+  },
+  PRIENC83: {
+    type: 'PRIENC83', label: '8:3 Priority Encoder', category: 'Encoders',
+    width: 110, height: 270,
+    pins: [
+      ...Array.from({length:8},(_,i)=>p(`d${i}`,`D${i}`,'input',0,22+i*30)),
+      p('y2','Y2','output',110,45),
+      p('y1','Y1','output',110,95),
+      p('y0','Y0','output',110,145),
+      p('v', 'V', 'output',110,205),
     ],
   },
 
@@ -408,9 +452,9 @@ export const SIDEBAR_ORDER: ComponentType[] = [
   'LED','PROBE','SEVENSEG','BIN2DEC','BIN2OCT','BIN2HEX',
   'DPAD','RNG','RGBLED','DOTMATRIX','UDCOUNTER',
   'SRLATCH','DFF','JKFF','TFF',
-  'MUX2','MUX4','MUX8','MUX16',
+  'MUX2','MUX4','MUX8','MUX16','MUX8_3BIT',
   'DEMUX2','DEMUX4','DEMUX8','DEMUX16',
-  'ENC42','ENC83',
+  'ENC42','ENC83','PRIENC42','PRIENC83',
   'DEC24','DEC38',
   'HALFADD','FULLADD','HALFSUB','FULLSUB',
 ];

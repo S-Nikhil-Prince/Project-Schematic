@@ -57,6 +57,14 @@ const TRUTH_TABLES: Partial<Record<ComponentType, TruthTableDef>> = {
       [1,0,0,'I4'],[1,0,1,'I5'],[1,1,0,'I6'],[1,1,1,'I7'],
     ],
   },
+  MUX8_3BIT: {
+    headers: ['S2','S1','S0','Output'], outputCols: [3],
+    rows: [
+      [0,0,0,'I0[2..0]'],[0,0,1,'I1[2..0]'],[0,1,0,'I2[2..0]'],[0,1,1,'I3[2..0]'],
+      [1,0,0,'I4[2..0]'],[1,0,1,'I5[2..0]'],[1,1,0,'I6[2..0]'],[1,1,1,'I7[2..0]'],
+    ],
+    note: 'Selects 3-bit word: Y[2..0] = Is[2..0]',
+  },
   DEMUX2: {
     headers: ['S','Y0','Y1'], outputCols: [1,2],
     rows: [[0,'IN',0],[1,0,'IN']],
@@ -78,6 +86,32 @@ const TRUTH_TABLES: Partial<Record<ComponentType, TruthTableDef>> = {
       ['I4',1,0,0],['I5',1,0,1],['I6',1,1,0],['I7',1,1,1],
     ],
     note: 'Priority I7 > ... > I0',
+  },
+  PRIENC42: {
+    headers: ['Active','Y1','Y0','V'], outputCols: [1,2,3],
+    rows: [
+      ['None',0,0,0],
+      ['D0',0,0,1],
+      ['D1',0,1,1],
+      ['D2',1,0,1],
+      ['D3',1,1,1],
+    ],
+    note: 'Priority D3 > D2 > D1 > D0. V=1 when any input active.',
+  },
+  PRIENC83: {
+    headers: ['Active','Y2','Y1','Y0','V'], outputCols: [1,2,3,4],
+    rows: [
+      ['None',0,0,0,0],
+      ['D0',0,0,0,1],
+      ['D1',0,0,1,1],
+      ['D2',0,1,0,1],
+      ['D3',0,1,1,1],
+      ['D4',1,0,0,1],
+      ['D5',1,0,1,1],
+      ['D6',1,1,0,1],
+      ['D7',1,1,1,1],
+    ],
+    note: 'Priority D7 > ... > D0. V=1 when any input active.',
   },
   DEC24: {
     headers: ['A1','A0','Y0','Y1','Y2','Y3'], outputCols: [2,3,4,5],
@@ -726,10 +760,13 @@ function ComponentDetails() {
       )}
 
       {/* MUX selected input info */}
-      {isSimulating && ['MUX2','MUX4','MUX8','MUX16'].includes(comp.type) && (() => {
+      {isSimulating && ['MUX2','MUX4','MUX8','MUX16','MUX8_3BIT'].includes(comp.type) && (() => {
         const selectBits = def.pins.filter(p => p.role === 'select').length;
         let sel = 0;
         for (let i = 0; i < selectBits; i++) sel |= ((comp.pinValues[`s${i}`] ?? 0) << i);
+        const outStr = comp.type === 'MUX8_3BIT'
+          ? `[${comp.pinValues['y2'] ?? 0}, ${comp.pinValues['y1'] ?? 0}, ${comp.pinValues['y0'] ?? 0}]`
+          : `${comp.pinValues['out'] ?? 0}`;
         return (
           <div style={{
             marginTop: 10, padding: '10px 12px',
@@ -741,7 +778,7 @@ function ComponentDetails() {
               fontSize: 13, fontWeight: 700, color: '#3B82F6',
               fontFamily: 'JetBrains Mono, monospace',
             }}>
-              I{sel} → Y = {comp.pinValues['out'] ?? 0}
+              I{sel} → Y = {outStr}
             </div>
           </div>
         );

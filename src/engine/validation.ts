@@ -4,11 +4,14 @@ import { COMPONENT_DEFS } from './componentDefinitions';
 const PURE_INPUTS = new Set(['INPUT_0','INPUT_1','TOGGLE','CLOCK','PULSE','BINCTR']);
 const PURE_OUTPUTS = new Set(['LED','PROBE','SEVENSEG','BIN2DEC','BIN2OCT','BIN2HEX','RGBLED','DOTMATRIX']);
 
-// Display components where input pins are optional (unconnected inputs default to 0)
+// Components where input pins are optional (unconnected inputs default to 0)
 const OPTIONAL_INPUT_COMPONENTS = new Set([
   'BIN2DEC',
   'BIN2OCT',
   'BIN2HEX',
+  'PRIENC42',
+  'PRIENC83',
+  'MUX8_3BIT',
 ]);
 
 export function validateCircuit(
