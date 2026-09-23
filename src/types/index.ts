@@ -8,6 +8,7 @@ export type DemuxType = 'DEMUX2' | 'DEMUX4' | 'DEMUX8' | 'DEMUX16';
 export type EncoderType = 'ENC42' | 'ENC83' | 'PRIENC42' | 'PRIENC83';
 export type DecoderType = 'DEC24' | 'DEC38';
 export type FlipFlopType = 'SRLATCH' | 'DFF' | 'JKFF' | 'TFF';
+export type QueueType = 'FIFO' | 'LIFO';
 
 export type ComponentType =
   | GateType
@@ -19,7 +20,8 @@ export type ComponentType =
   | EncoderType
   | DecoderType
   | FlipFlopType
-  | ArithmeticType;
+  | ArithmeticType
+  | QueueType;
 
 export type PinRole = 'input' | 'output' | 'select';
 
@@ -97,6 +99,7 @@ export const CATEGORIES = [
   'Outputs',
   'Advanced I/O',
   'Flip-Flops',
+  'FIFO / LIFO',
   'MUX',
   'DEMUX',
   'Encoders',

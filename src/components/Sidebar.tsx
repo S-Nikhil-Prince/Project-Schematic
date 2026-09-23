@@ -39,6 +39,10 @@ const CATEGORY_META: Record<string, { icon: React.ReactNode; color: string }> = 
     icon: <svg width={12} height={12} viewBox="0 0 16 16" fill="none" stroke="#60A5FA" strokeWidth={1.5} strokeLinecap="round"><rect x={2} y={3} width={12} height={10} rx={2} /><path d="M2 8 l3-3 v6 z" /></svg>,
     color: '#60A5FA',
   },
+  'FIFO / LIFO': {
+    icon: <svg width={12} height={12} viewBox="0 0 16 16" fill="none" stroke="#06B6D4" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><rect x={3} y={2} width={10} height={3} rx={1} /><rect x={3} y={6.5} width={10} height={3} rx={1} /><rect x={3} y={11} width={10} height={3} rx={1} /><path d="M1 3.5 h1 M1 12.5 h1" /></svg>,
+    color: '#06B6D4',
+  },
   'Decoders': {
     icon: <svg width={12} height={12} viewBox="0 0 16 16" fill="none" stroke="#FB923C" strokeWidth={1.5} strokeLinecap="round"><rect x={2} y={3} width={12} height={10} rx={2} /><line x1={5} y1={6} x2={11} y2={6} /><line x1={5} y1={8.5} x2={11} y2={8.5} /><line x1={5} y1={11} x2={9} y2={11} /></svg>,
     color: '#FB923C',

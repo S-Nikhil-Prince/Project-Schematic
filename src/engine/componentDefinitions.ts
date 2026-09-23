@@ -444,6 +444,49 @@ export const COMPONENT_DEFS: Record<ComponentType, ComponentDef> = {
       p('diff','DIFF','output',100,30), p('bout','BOUT','output',100,70),
     ],
   },
+
+
+  // ── Queues (FIFO / LIFO) ────────────────────────────────────────
+  FIFO: {
+    type: 'FIFO', label: 'FIFO Queue', category: 'FIFO / LIFO',
+    width: 220, height: 210,
+    pins: [
+      p('clk','CLK','input',0,25),
+      p('wr','WR','input',0,50),
+      p('rd','RD','input',0,75),
+      p('rst','RST','input',0,100),
+      p('d3','D3','input',0,130),
+      p('d2','D2','input',0,150),
+      p('d1','D1','input',0,170),
+      p('d0','D0','input',0,190),
+      p('full','FULL','output',220,35),
+      p('empty','EMP','output',220,65),
+      p('q3','Q3','output',220,130),
+      p('q2','Q2','output',220,150),
+      p('q1','Q1','output',220,170),
+      p('q0','Q0','output',220,190),
+    ],
+  },
+  LIFO: {
+    type: 'LIFO', label: 'LIFO Stack', category: 'FIFO / LIFO',
+    width: 220, height: 210,
+    pins: [
+      p('clk','CLK','input',0,25),
+      p('wr','PUSH','input',0,50),
+      p('rd','POP','input',0,75),
+      p('rst','RST','input',0,100),
+      p('d3','D3','input',0,130),
+      p('d2','D2','input',0,150),
+      p('d1','D1','input',0,170),
+      p('d0','D0','input',0,190),
+      p('full','FULL','output',220,35),
+      p('empty','EMP','output',220,65),
+      p('q3','Q3','output',220,130),
+      p('q2','Q2','output',220,150),
+      p('q1','Q1','output',220,170),
+      p('q0','Q0','output',220,190),
+    ],
+  },
 };
 
 export const SIDEBAR_ORDER: ComponentType[] = [
@@ -452,6 +495,7 @@ export const SIDEBAR_ORDER: ComponentType[] = [
   'LED','PROBE','SEVENSEG','BIN2DEC','BIN2OCT','BIN2HEX',
   'DPAD','RNG','RGBLED','DOTMATRIX','UDCOUNTER',
   'SRLATCH','DFF','JKFF','TFF',
+  'FIFO','LIFO',
   'MUX2','MUX4','MUX8','MUX16','MUX8_3BIT',
   'DEMUX2','DEMUX4','DEMUX8','DEMUX16',
   'ENC42','ENC83','PRIENC42','PRIENC83',
@@ -487,6 +531,25 @@ export function getInitialPinValues(type: ComponentType): Record<string, number>
   // Edge-triggered FFs store previous CLK value to detect rising edges
   if (type === 'DFF' || type === 'JKFF' || type === 'TFF') {
     vals['_clk_prev'] = 0;
+  }
+  // FIFO and LIFO queues: depth 8, configurable 1-4 bit width
+  if (type === 'FIFO' || type === 'LIFO') {
+    vals['_bitWidth'] = 4;
+    vals['_count'] = 0;
+    vals['_wr_ptr'] = 0;
+    vals['_rd_ptr'] = 0;
+    vals['_clk_prev'] = 0;
+    vals['_wr_prev'] = 0;
+    vals['_rd_prev'] = 0;
+    for (let i = 0; i < 8; i++) {
+      vals[`_slot${i}`] = 0;
+    }
+    vals['empty'] = 1;
+    vals['full'] = 0;
+    vals['q0'] = 0;
+    vals['q1'] = 0;
+    vals['q2'] = 0;
+    vals['q3'] = 0;
   }
   return vals;
 }

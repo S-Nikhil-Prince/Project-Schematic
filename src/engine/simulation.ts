@@ -181,6 +181,7 @@ const DECODERS = new Set(['DEC24','DEC38']);
 const ARITHMETIC = new Set(['HALFADD','FULLADD','HALFSUB','FULLSUB']);
 const FLIPFLOPS = new Set(['SRLATCH','DFF','JKFF','TFF']);
 const EDGE_FF = new Set(['DFF','JKFF','TFF']);
+const QUEUE_COMPS = new Set(['FIFO','LIFO']);
 const PURE_INPUTS = new Set(['INPUT_0','INPUT_1','TOGGLE','CLOCK','PULSE','BINCTR','DPAD','RNG']);
 
 export function simulate(
@@ -206,10 +207,16 @@ export function simulate(
   // Snapshot CLK_PREV for edge-triggered FFs BEFORE any propagation.
   // This lets us detect 0→1 transitions within this simulation run.
   const ffClkSnapshot = new Map<string, number>();
+  const ffWrSnapshot = new Map<string, number>();
+  const ffRdSnapshot = new Map<string, number>();
   const transitionedComps = new Set<string>();
   for (const comp of components) {
-    if (EDGE_FF.has(comp.type) || comp.type === 'UDCOUNTER') {
+    if (EDGE_FF.has(comp.type) || comp.type === 'UDCOUNTER' || QUEUE_COMPS.has(comp.type)) {
       ffClkSnapshot.set(comp.id, comp.pinValues['_clk_prev'] ?? 0);
+    }
+    if (QUEUE_COMPS.has(comp.type)) {
+      ffWrSnapshot.set(comp.id, comp.pinValues['_wr_prev'] ?? 0);
+      ffRdSnapshot.set(comp.id, comp.pinValues['_rd_prev'] ?? 0);
     }
     // RNG: randomize output on every simulation tick
     if (comp.type === 'RNG') {
@@ -324,6 +331,136 @@ export function simulate(
           }
           changed = true;
         }
+
+      } else if (QUEUE_COMPS.has(comp.type)) {
+        const rst = comp.pinValues['rst'] ?? 0;
+        if (rst === 1) {
+          if (updatePin(comp.id, '_count', 0)) changed = true;
+          if (updatePin(comp.id, '_wr_ptr', 0)) changed = true;
+          if (updatePin(comp.id, '_rd_ptr', 0)) changed = true;
+          for (let i = 0; i < 8; i++) {
+            if (updatePin(comp.id, `_slot${i}`, 0)) changed = true;
+          }
+          if (updatePin(comp.id, 'empty', 1)) changed = true;
+          if (updatePin(comp.id, 'full', 0)) changed = true;
+          for (let i = 0; i < 4; i++) {
+            if (updatePin(comp.id, `q${i}`, 0)) changed = true;
+          }
+        } else {
+          // Triggering logic:
+          // If CLK pin is wired, use synchronous CLK rising edge with WR / RD enable.
+          // If CLK pin is not wired, detect rising edge directly on WR / RD.
+          const hasClkWire = wires.some(w => w.toComponent === comp.id && w.toPin === 'clk');
+          const clkPrev = ffClkSnapshot.get(comp.id) ?? 0;
+          const clkNow = comp.pinValues['clk'] ?? 0;
+          const clkRising = clkNow === 1 && clkPrev === 0;
+
+          const wrPrev = ffWrSnapshot.get(comp.id) ?? 0;
+          const wrNow = comp.pinValues['wr'] ?? comp.pinValues['push'] ?? 0;
+          const rdPrev = ffRdSnapshot.get(comp.id) ?? 0;
+          const rdNow = comp.pinValues['rd'] ?? comp.pinValues['pop'] ?? 0;
+
+          const doWr = hasClkWire ? (clkRising && wrNow === 1) : (wrNow === 1 && wrPrev === 0);
+          const doRd = hasClkWire ? (clkRising && rdNow === 1) : (rdNow === 1 && rdPrev === 0);
+          const triggered = hasClkWire ? clkRising : (doWr || doRd);
+
+          if (triggered && !transitionedComps.has(comp.id)) {
+            transitionedComps.add(comp.id);
+            const bitWidth = Math.max(1, Math.min(4, comp.pinValues['_bitWidth'] ?? 4));
+
+            // Read parallel input data up to bitWidth
+            let inData = 0;
+            for (let i = 0; i < bitWidth; i++) {
+              inData |= ((comp.pinValues[`d${i}`] ?? 0) << i);
+            }
+
+            const slots = Array.from({ length: 8 }, (_, i) => comp.pinValues[`_slot${i}`] ?? 0);
+            let count = comp.pinValues['_count'] ?? 0;
+
+            if (comp.type === 'FIFO') {
+              let wrPtr = comp.pinValues['_wr_ptr'] ?? 0;
+              let rdPtr = comp.pinValues['_rd_ptr'] ?? 0;
+
+              if (doWr && doRd) {
+                if (count === 0) {
+                  slots[wrPtr] = inData;
+                  wrPtr = (wrPtr + 1) % 8;
+                  count = 1;
+                } else if (count === 8) {
+                  rdPtr = (rdPtr + 1) % 8;
+                  slots[wrPtr] = inData;
+                  wrPtr = (wrPtr + 1) % 8;
+                } else {
+                  slots[wrPtr] = inData;
+                  wrPtr = (wrPtr + 1) % 8;
+                  rdPtr = (rdPtr + 1) % 8;
+                }
+              } else if (doWr) {
+                if (count < 8) {
+                  slots[wrPtr] = inData;
+                  wrPtr = (wrPtr + 1) % 8;
+                  count++;
+                }
+              } else if (doRd) {
+                if (count > 0) {
+                  rdPtr = (rdPtr + 1) % 8;
+                  count--;
+                }
+              }
+
+              if (updatePin(comp.id, '_wr_ptr', wrPtr)) changed = true;
+              if (updatePin(comp.id, '_rd_ptr', rdPtr)) changed = true;
+            } else {
+              // LIFO (Stack)
+              if (doWr && doRd) {
+                if (count === 0) {
+                  slots[0] = inData;
+                  count = 1;
+                } else {
+                  slots[count - 1] = inData;
+                }
+              } else if (doWr) {
+                if (count < 8) {
+                  slots[count] = inData;
+                  count++;
+                }
+              } else if (doRd) {
+                if (count > 0) {
+                  count--;
+                }
+              }
+            }
+
+            if (updatePin(comp.id, '_count', count)) changed = true;
+            for (let i = 0; i < 8; i++) {
+              if (updatePin(comp.id, `_slot${i}`, slots[i])) changed = true;
+            }
+          }
+
+          // Static output pin computation
+          const bitWidth = Math.max(1, Math.min(4, comp.pinValues['_bitWidth'] ?? 4));
+          const count = comp.pinValues['_count'] ?? 0;
+          const emptyVal = count === 0 ? 1 : 0;
+          const fullVal = count === 8 ? 1 : 0;
+
+          let outVal = 0;
+          if (count > 0) {
+            if (comp.type === 'FIFO') {
+              const rdPtr = comp.pinValues['_rd_ptr'] ?? 0;
+              outVal = comp.pinValues[`_slot${rdPtr}`] ?? 0;
+            } else {
+              // LIFO: top of stack
+              outVal = comp.pinValues[`_slot${count - 1}`] ?? 0;
+            }
+          }
+
+          if (updatePin(comp.id, 'empty', emptyVal)) changed = true;
+          if (updatePin(comp.id, 'full', fullVal)) changed = true;
+          for (let i = 0; i < 4; i++) {
+            const qVal = i < bitWidth ? ((outVal >> i) & 1) : 0;
+            if (updatePin(comp.id, `q${i}`, qVal)) changed = true;
+          }
+        }
       }
     }
 
@@ -333,9 +470,15 @@ export function simulate(
   // After propagation: update _clk_prev for edge-triggered FFs so
   // the NEXT simulation run can detect the next rising edge correctly.
   for (const comp of Array.from(compMap.values())) {
-    if (EDGE_FF.has(comp.type) || comp.type === 'UDCOUNTER') {
+    if (EDGE_FF.has(comp.type) || comp.type === 'UDCOUNTER' || QUEUE_COMPS.has(comp.type)) {
       const clkNow = comp.pinValues['clk'] ?? 0;
       updatePin(comp.id, '_clk_prev', clkNow);
+    }
+    if (QUEUE_COMPS.has(comp.type)) {
+      const wrNow = comp.pinValues['wr'] ?? comp.pinValues['push'] ?? 0;
+      const rdNow = comp.pinValues['rd'] ?? comp.pinValues['pop'] ?? 0;
+      updatePin(comp.id, '_wr_prev', wrNow);
+      updatePin(comp.id, '_rd_prev', rdNow);
     }
   }
 

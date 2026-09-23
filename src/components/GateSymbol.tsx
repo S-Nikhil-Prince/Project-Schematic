@@ -1100,6 +1100,196 @@ function UDCounterShape({ w, h, pinValues, isSimulating }: {
   );
 }
 
+
+// ── FIFO / LIFO Queue ─────────────────────────────────────────
+
+function QueueShape({ type, w, h, pinValues, isSimulating }: {
+  type: 'FIFO' | 'LIFO';
+  w: number; h: number;
+  pinValues: Record<string, number>;
+  isSimulating: boolean;
+}) {
+  const isLight = document.documentElement?.dataset?.theme === 'light';
+  const isFIFO = type === 'FIFO';
+  const bitWidth = Math.max(1, Math.min(4, pinValues['_bitWidth'] ?? 4));
+  const count = Math.max(0, Math.min(8, pinValues['_count'] ?? 0));
+  const wrPtr = (pinValues['_wr_ptr'] ?? 0) % 8;
+  const rdPtr = (pinValues['_rd_ptr'] ?? 0) % 8;
+  const empty = (pinValues['empty'] ?? (count === 0 ? 1 : 0)) === 1;
+  const full = (pinValues['full'] ?? (count === 8 ? 1 : 0)) === 1;
+
+  // Colors
+  const ACCENT     = isFIFO ? '#06B6D4' : '#A855F7';
+  const ACCENT_DIM = isFIFO ? (isLight ? '#E0F2FE' : '#082F49') : (isLight ? '#F3E8FF' : '#2E1065');
+  const PANEL_BG   = isLight ? '#F8FAFC' : '#070A14';
+  const PANEL_STR  = isFIFO ? (isLight ? '#BAE6FD' : '#0C4A6E') : (isLight ? '#E9D5FF' : '#4C1D95');
+  const ROW_BG_ON  = isFIFO ? (isLight ? '#E0F2FE' : '#0C2A44') : (isLight ? '#F3E8FF' : '#28104E');
+  const ROW_BG_OFF = isLight ? '#F1F5F9' : '#0B1120';
+  const ROW_STR_ON = isFIFO ? '#0284C7' : '#9333EA';
+  const ROW_STR_OFF= isLight ? '#E2E8F0' : '#1E293B';
+  const TEXT_ON    = isFIFO ? (isLight ? '#0369A1' : '#7DD3FC') : (isLight ? '#6B21A8' : '#D8B4FE');
+  const TEXT_OFF   = isLight ? '#94A3B8' : '#334155';
+  const LABEL_CLR  = isFIFO ? (isLight ? '#0284C7' : '#38BDF8') : (isLight ? '#7C3AED' : '#C084FC');
+
+  // Rack metrics
+  const rackX = 46;
+  const rackW = 128;
+  const rowH  = 16;
+  const gap   = 2;
+  const padTop = 32;
+
+  return (
+    <g>
+      {/* Panel background */}
+      <rect x={2} y={2} width={w - 4} height={h - 4} rx={8}
+        fill={PANEL_BG} stroke={PANEL_STR} strokeWidth={1} />
+
+      {/* Header title */}
+      <text x={w / 2} y={15} textAnchor="middle" fontSize={9} fontWeight={800}
+        fill={ACCENT} fontFamily="Inter, sans-serif" letterSpacing="0.5" pointerEvents="none">
+        {isFIFO ? 'FIFO QUEUE' : 'LIFO STACK'}
+      </text>
+
+      {/* Count badge */}
+      <rect x={w / 2 - 26} y={18} width={52} height={11} rx={3}
+        fill={ACCENT_DIM} stroke={PANEL_STR} strokeWidth={0.5} />
+      <text x={w / 2} y={26.5} textAnchor="middle" fontSize={7} fontWeight={700}
+        fill={LABEL_CLR} fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+        {count}/8 WORDS
+      </text>
+
+      {/* Status indicator: FULL */}
+      <circle cx={w - 18} cy={35} r={3}
+        fill={full ? '#EF4444' : (isLight ? '#FEE2E2' : '#2D1517')}
+        stroke={full ? '#DC2626' : (isLight ? '#FCA5A5' : '#451A1D')}
+        strokeWidth={0.8}
+        style={{ filter: full ? 'drop-shadow(0 0 4px #EF4444)' : 'none' }} />
+      <text x={w - 24} y={37.5} textAnchor="end" fontSize={6} fontWeight={700}
+        fill={full ? '#EF4444' : TEXT_OFF} fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+        FULL
+      </text>
+
+      {/* Status indicator: EMPTY */}
+      <circle cx={w - 18} cy={65} r={3}
+        fill={empty ? '#10B981' : (isLight ? '#D1FAE5' : '#0F291E')}
+        stroke={empty ? '#059669' : (isLight ? '#6EE7B7' : '#134E36')}
+        strokeWidth={0.8}
+        style={{ filter: empty ? 'drop-shadow(0 0 4px #10B981)' : 'none' }} />
+      <text x={w - 24} y={67.5} textAnchor="end" fontSize={6} fontWeight={700}
+        fill={empty ? '#10B981' : TEXT_OFF} fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+        EMP
+      </text>
+
+      {/* 8 Memory Slots */}
+      {Array.from({ length: 8 }, (_, idx) => {
+        const slotVal = pinValues[`_slot${idx}`] ?? 0;
+        const isOccupied = isFIFO
+          ? (count > 0 && ((idx - rdPtr + 8) % 8 < count))
+          : (idx < count);
+
+        const ry = padTop + idx * (rowH + gap);
+        const isWrTarget = isFIFO && idx === wrPtr && count < 8;
+        const isRdTarget = isFIFO && idx === rdPtr && count > 0;
+        const isTop = !isFIFO && count > 0 && idx === count - 1;
+
+        return (
+          <g key={idx}>
+            {/* Pointer arrows on left/right */}
+            {isFIFO && isRdTarget && (
+              <text x={rackX - 4} y={ry + rowH / 2 + 2.5} textAnchor="end"
+                fontSize={6.5} fontWeight={800} fill="#F59E0B"
+                fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+                RD▶
+              </text>
+            )}
+            {isFIFO && isWrTarget && (
+              <text x={rackX + rackW + 4} y={ry + rowH / 2 + 2.5} textAnchor="start"
+                fontSize={6.5} fontWeight={800} fill="#10B981"
+                fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+                ◀WR
+              </text>
+            )}
+            {!isFIFO && isTop && (
+              <text x={rackX - 4} y={ry + rowH / 2 + 2.5} textAnchor="end"
+                fontSize={6.5} fontWeight={800} fill="#EC4899"
+                fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+                TOP▶
+              </text>
+            )}
+
+            {/* Row box */}
+            <rect x={rackX} y={ry} width={rackW} height={rowH} rx={3}
+              fill={isOccupied ? ROW_BG_ON : ROW_BG_OFF}
+              stroke={isOccupied ? ROW_STR_ON : ROW_STR_OFF}
+              strokeWidth={isOccupied ? 1 : 0.6}
+              style={{
+                transition: 'fill 0.15s, stroke 0.15s',
+                filter: isOccupied ? `drop-shadow(0 0 2px ${ROW_STR_ON}44)` : 'none',
+              }}
+            />
+
+            {/* Address tag: [0] .. [7] */}
+            <text x={rackX + 5} y={ry + rowH / 2 + 2.5}
+              fontSize={7} fontWeight={700}
+              fill={isOccupied ? LABEL_CLR : TEXT_OFF}
+              fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+              [{idx}]
+            </text>
+
+            {/* Binary data bits: e.g. 1010 */}
+            <text x={rackX + rackW / 2 - 4} y={ry + rowH / 2 + 2.5} textAnchor="middle"
+              fontSize={7.5} fontWeight={700}
+              fill={isOccupied ? TEXT_ON : TEXT_OFF}
+              fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+              {isOccupied
+                ? (isSimulating ? (slotVal & ((1 << bitWidth) - 1)).toString(2).padStart(bitWidth, '0') : '0'.repeat(bitWidth))
+                : '\u2013'.repeat(bitWidth)}
+            </text>
+
+            {/* Hex nibble: 0x5 */}
+            <text x={rackX + rackW - 6} y={ry + rowH / 2 + 2.5} textAnchor="end"
+              fontSize={7} fontWeight={700}
+              fill={isOccupied ? ACCENT : TEXT_OFF}
+              fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+              {isOccupied ? `0x${(slotVal & ((1 << bitWidth) - 1)).toString(16).toUpperCase()}` : ''}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Bottom controls: [ − ] {bitWidth}-bit [ + ] and [ RST ] */}
+      {/* − button */}
+      <rect x={rackX} y={h - 22} width={18} height={13} rx={3}
+        fill={ACCENT_DIM} stroke={PANEL_STR} strokeWidth={0.6}
+        data-comp-action="queue-dec" style={{ cursor: 'pointer' }} />
+      <text x={rackX + 9} y={h - 13} textAnchor="middle" fontSize={11} fontWeight={700}
+        fill={LABEL_CLR} fontFamily="JetBrains Mono, monospace" pointerEvents="none">{'\u2212'}</text>
+
+      {/* Bit width text */}
+      <text x={rackX + 44} y={h - 13} textAnchor="middle" fontSize={7.5} fontWeight={700}
+        fill={LABEL_CLR} fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+        {bitWidth}-bit
+      </text>
+
+      {/* + button */}
+      <rect x={rackX + 68} y={h - 22} width={18} height={13} rx={3}
+        fill={ACCENT_DIM} stroke={PANEL_STR} strokeWidth={0.6}
+        data-comp-action="queue-inc" style={{ cursor: 'pointer' }} />
+      <text x={rackX + 77} y={h - 12.5} textAnchor="middle" fontSize={10} fontWeight={700}
+        fill={LABEL_CLR} fontFamily="JetBrains Mono, monospace" pointerEvents="none">+</text>
+
+      {/* Reset button */}
+      <rect x={rackX + 94} y={h - 22} width={34} height={13} rx={3}
+        fill={ACCENT_DIM} stroke={PANEL_STR} strokeWidth={0.6}
+        data-comp-action="queue-reset" style={{ cursor: 'pointer' }} />
+      <text x={rackX + 111} y={h - 13} textAnchor="middle" fontSize={7} fontWeight={700}
+        fill={LABEL_CLR} fontFamily="JetBrains Mono, monospace" pointerEvents="none">
+        RST
+      </text>
+    </g>
+  );
+}
+
 function BoxShape({ w, h, label, sublabel }: { w: number; h: number; label: string; sublabel?: string }) {
   const [idSuffix] = React.useState(() => Math.random().toString(36).slice(2, 8));
   const gradId = `box-grad-${label}-${w}-${h}-${idSuffix}`;
@@ -1287,7 +1477,8 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
   const isRgbLed  = type === 'RGBLED';
   const isUdCtr   = type === 'UDCOUNTER';
   const isRng     = type === 'RNG';
-  const hasOwnPanel = isGate || isSevSeg || isBin2Dec || isBin2Oct || isBin2Hex || isBinCtr || isDpad || isDotMat || isRgbLed || isUdCtr || isRng;
+  const isQueue   = type === 'FIFO' || type === 'LIFO';
+  const hasOwnPanel = isGate || isSevSeg || isBin2Dec || isBin2Oct || isBin2Hex || isBinCtr || isDpad || isDotMat || isRgbLed || isUdCtr || isRng || isQueue;
 
   // Unique gradient ID per gate type to avoid SVG ID collisions across instances
   const [idSuffix] = React.useState(() => Math.random().toString(36).slice(2, 8));
@@ -1341,6 +1532,9 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
         return <DotMatrixShape w={w} h={h} pinValues={pinValues} isSimulating={isSimulating} />;
       case 'UDCOUNTER':
         return <UDCounterShape w={w} h={h} pinValues={pinValues} isSimulating={isSimulating} />;
+      case 'FIFO':
+      case 'LIFO':
+        return <QueueShape type={type} w={w} h={h} pinValues={pinValues} isSimulating={isSimulating} />;
       case 'MUX2':   return <BoxShape w={w} h={h} label="MUX" sublabel="2:1" />;
       case 'MUX4':   return <BoxShape w={w} h={h} label="MUX" sublabel="4:1" />;
       case 'MUX8':   return <BoxShape w={w} h={h} label="MUX" sublabel="8:1" />;
@@ -1386,6 +1580,11 @@ export const GateSymbol: React.FC<GateSymbolProps> = ({
       )}
       {/* BINCTR: selection ring around the full panel */}
       {isBinCtr && selected && (
+        <rect x={1} y={1} width={w - 2} height={h - 2} rx={8}
+          fill="none" stroke={bodyStroke} strokeWidth={sw} />
+      )}
+      {/* Queue: selection ring around the full panel */}
+      {isQueue && selected && (
         <rect x={1} y={1} width={w - 2} height={h - 2} rx={8}
           fill="none" stroke={bodyStroke} strokeWidth={sw} />
       )}

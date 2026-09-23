@@ -116,6 +116,8 @@ interface CircuitStore {
   setUdCtrWidth: (id: string, width: number) => void;
   resetUdCtr: (id: string) => void;
   setRngWidth: (id: string, width: number) => void;
+  setQueueWidth: (id: string, width: number) => void;
+  resetQueue: (id: string) => void;
 
   runSimulation: () => void;
   stopSimulation: () => void;
@@ -760,6 +762,55 @@ export const useCircuitStore = create<CircuitStore>()(
         for (let i = 0; i < 8; i++) {
           c.pinValues[`q${i}`] = i < w ? ((val >> i) & 1) : 0;
         }
+      });
+      get()._pushHistory();
+      if (get().isSimulating) get().runSimulation();
+    },
+
+
+    setQueueWidth: (id, width) => {
+      set(s => {
+        const c = s.components.find(c => c.id === id);
+        if (!c || !['FIFO', 'LIFO'].includes(c.type)) return;
+        const w = Math.max(1, Math.min(4, width));
+        c.pinValues['_bitWidth'] = w;
+        // Mask slots to new bit width
+        const mask = (1 << w) - 1;
+        for (let i = 0; i < 8; i++) {
+          if (c.pinValues[`_slot${i}`] !== undefined) {
+            c.pinValues[`_slot${i}`] &= mask;
+          }
+        }
+        // Update bit outputs
+        const count = c.pinValues['_count'] ?? 0;
+        let outVal = 0;
+        if (count > 0) {
+          if (c.type === 'FIFO') {
+            const rdPtr = c.pinValues['_rd_ptr'] ?? 0;
+            outVal = c.pinValues[`_slot${rdPtr}`] ?? 0;
+          } else {
+            outVal = c.pinValues[`_slot${count - 1}`] ?? 0;
+          }
+        }
+        for (let i = 0; i < 4; i++) {
+          c.pinValues[`q${i}`] = i < w ? ((outVal >> i) & 1) : 0;
+        }
+      });
+      get()._pushHistory();
+      if (get().isSimulating) get().runSimulation();
+    },
+
+    resetQueue: (id) => {
+      set(s => {
+        const c = s.components.find(c => c.id === id);
+        if (!c || !['FIFO', 'LIFO'].includes(c.type)) return;
+        c.pinValues['_count'] = 0;
+        c.pinValues['_wr_ptr'] = 0;
+        c.pinValues['_rd_ptr'] = 0;
+        for (let i = 0; i < 8; i++) c.pinValues[`_slot${i}`] = 0;
+        c.pinValues['empty'] = 1;
+        c.pinValues['full'] = 0;
+        for (let i = 0; i < 4; i++) c.pinValues[`q${i}`] = 0;
       });
       get()._pushHistory();
       if (get().isSimulating) get().runSimulation();

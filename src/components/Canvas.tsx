@@ -268,7 +268,7 @@ const TextBoxEl = React.memo(function TextBoxEl({
 
 const NodeEl = React.memo(function NodeEl({
   comp, selected, isSimulating,
-  onMouseDown, onPinMouseDown, onPinMouseUp, onToggle, onPulse, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec,
+  onMouseDown, onPinMouseDown, onPinMouseUp, onToggle, onPulse, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset,
 }: {
   comp: PlacedComponent;
   selected: boolean;
@@ -285,6 +285,9 @@ const NodeEl = React.memo(function NodeEl({
   onUdCtrDec?: (id: string) => void;
   onRngInc?: (id: string) => void;
   onRngDec?: (id: string) => void;
+  onQueueInc?: (id: string) => void;
+  onQueueDec?: (id: string) => void;
+  onQueueReset?: (id: string) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const def = COMPONENT_DEFS[comp.type];
@@ -301,8 +304,11 @@ const NodeEl = React.memo(function NodeEl({
     if (action === 'udctr-dec') { onUdCtrDec?.(comp.id); return; }
     if (action === 'rng-inc') { onRngInc?.(comp.id); return; }
     if (action === 'rng-dec') { onRngDec?.(comp.id); return; }
+    if (action === 'queue-inc') { onQueueInc?.(comp.id); return; }
+    if (action === 'queue-dec') { onQueueDec?.(comp.id); return; }
+    if (action === 'queue-reset') { onQueueReset?.(comp.id); return; }
     onMouseDown(e, comp.id);
-  }, [comp.id, onMouseDown, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec]);
+  }, [comp.id, onMouseDown, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset]);
 
   const handlePinDown = useCallback((e: React.PointerEvent, pinId: string) => {
     e.stopPropagation();
@@ -440,6 +446,7 @@ export const Canvas: React.FC = () => {
     setZoom, setPan, toggleSwitch, pulseButton, rotateSelected, probedWireIds,
     toolMode, textBoxes, addTextBox, updateTextBox, updateTextBoxColor, moveTextBox,
     incrementBinCtr, decrementBinCtr, toggleDpad, setUdCtrWidth, setRngWidth,
+    setQueueWidth, resetQueue,
   } = useCircuitStore();
 
   // Obstacle-aware routed paths for all committed wires
@@ -1238,6 +1245,17 @@ export const Canvas: React.FC = () => {
                 onRngDec={(id: string) => {
                   const c = components.find(x => x.id === id);
                   if (c) setRngWidth(id, (c.pinValues['_bitWidth'] ?? 4) - 1);
+                }}
+                onQueueInc={(id: string) => {
+                  const c = components.find(x => x.id === id);
+                  if (c) setQueueWidth(id, (c.pinValues['_bitWidth'] ?? 4) + 1);
+                }}
+                onQueueDec={(id: string) => {
+                  const c = components.find(x => x.id === id);
+                  if (c) setQueueWidth(id, (c.pinValues['_bitWidth'] ?? 4) - 1);
+                }}
+                onQueueReset={(id: string) => {
+                  resetQueue(id);
                 }}
               />
             );
