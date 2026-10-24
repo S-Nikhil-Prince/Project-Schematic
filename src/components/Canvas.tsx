@@ -3,8 +3,10 @@ import React, {
 } from 'react';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { COMPONENT_DEFS, getPinAbsPos } from '../engine/componentDefinitions';
+import { getCompatibleReplacements } from '../engine/componentReplace';
 import { GateSymbol } from './GateSymbol';
 import { GuidedTour } from './GuidedTour';
+import { ReplacePicker } from './ReplacePicker';
 import { routeAllWires, buildPolylinePath } from '../engine/router';
 import type { PlacedComponent, Wire, ComponentType, Point, TextBox } from '../types';
 
@@ -488,6 +490,12 @@ export const Canvas: React.FC = () => {
   const [snapLines, setSnapLines] = useState<{ x?: number, y?: number }>({});
   const [editingTextBoxId, setEditingTextBoxId] = useState<string | null>(null);
   const [showDemo, setShowDemo] = useState(false);
+  const [replacePickerState, setReplacePickerState] = useState<{
+    componentId: string;
+    sourceType: ComponentType;
+    anchorX: number;
+    anchorY: number;
+  } | null>(null);
   const draggedType = useCircuitStore(s => s.draggedType);
   const dragHoverPos = useCircuitStore(s => s.dragHoverPos);
 
@@ -531,7 +539,38 @@ export const Canvas: React.FC = () => {
       if (e.key === 'h' || e.key === 'H') useCircuitStore.getState().setToolMode('PAN');
       if (e.key === 'p' || e.key === 'P') useCircuitStore.getState().setToolMode('PROBE');
       if (e.key === 't' || e.key === 'T') useCircuitStore.getState().setToolMode('TEXT');
-      if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey) useCircuitStore.getState().rotateSelected();
+      if (e.key === 'R' && e.shiftKey && !e.ctrlKey) {
+        // Shift+R: Open component replacement picker
+        e.preventDefault();
+        const state = useCircuitStore.getState();
+        const sel = state.selectedIds;
+        if (sel.length === 1) {
+          const comp = state.components.find(c => c.id === sel[0]);
+          if (comp) {
+            const replacements = getCompatibleReplacements(comp.type);
+            if (replacements.length > 0) {
+              // Compute screen position from canvas position
+              const svgEl = svgRef.current;
+              if (svgEl) {
+                const rect = svgEl.getBoundingClientRect();
+                const def = COMPONENT_DEFS[comp.type];
+                const cx = comp.x + def.width / 2;
+                const cy = comp.y + def.height;
+                const screenX = rect.left + cx * zoom + panX;
+                const screenY = rect.top + cy * zoom + panY;
+                setReplacePickerState({
+                  componentId: comp.id,
+                  sourceType: comp.type,
+                  anchorX: screenX,
+                  anchorY: screenY,
+                });
+              }
+            }
+          }
+        }
+      } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.shiftKey) {
+        useCircuitStore.getState().rotateSelected();
+      }
       
       // View Hotkeys
       if (e.key === 'f' || e.key === 'F') useCircuitStore.getState().resetView();
@@ -598,8 +637,12 @@ export const Canvas: React.FC = () => {
     const comp = useCircuitStore.getState().components.find(c => c.id === id);
     if (!comp) return;
 
-    if (!selectedIds.includes(id)) {
-      selectId(id, e.ctrlKey || e.metaKey || e.shiftKey);
+    const isMulti = e.ctrlKey || e.metaKey;
+
+    // For non-ctrl clicks on unselected items: select immediately so dragging works.
+    // For ctrl-clicks: defer ALL selection logic to mouseup to prevent double-toggle.
+    if (!isMulti && !selectedIds.includes(id)) {
+      selectId(id, false);
     }
     setDrag({
       id, moved: false,
@@ -700,7 +743,10 @@ export const Canvas: React.FC = () => {
     const pos = toCanvas(e.clientX, e.clientY);
     const tb = useCircuitStore.getState().textBoxes.find(t => t.id === id);
     if (!tb) return;
-    if (!selectedIds.includes(id)) selectId(id, e.ctrlKey || e.metaKey || e.shiftKey);
+    const isMulti = e.ctrlKey || e.metaKey;
+    // For non-ctrl clicks on unselected items: select immediately so dragging works.
+    // For ctrl-clicks: defer ALL selection logic to mouseup to prevent double-toggle.
+    if (!isMulti && !selectedIds.includes(id)) selectId(id, false);
     setDrag({ id, moved: false, offsetX: pos.x - tb.x, offsetY: pos.y - tb.y, startX: tb.x, startY: tb.y });
   }, [toCanvas, selectedIds, selectId]);
 
@@ -1487,6 +1533,19 @@ export const Canvas: React.FC = () => {
           </>
         );
       })()}
+      {/* Replace Picker */}
+      {replacePickerState && (
+        <ReplacePicker
+          sourceType={replacePickerState.sourceType}
+          anchorX={replacePickerState.anchorX}
+          anchorY={replacePickerState.anchorY}
+          onSelect={(newType) => {
+            useCircuitStore.getState().replaceComponent(replacePickerState.componentId, newType);
+            setReplacePickerState(null);
+          }}
+          onCancel={() => setReplacePickerState(null)}
+        />
+      )}
     </div>
   );
 };
