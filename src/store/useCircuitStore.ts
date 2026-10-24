@@ -134,6 +134,7 @@ interface CircuitStore {
   _pushHistory: () => void;
 
   replaceComponent: (componentId: string, newType: ComponentType) => boolean;
+  replaceComponents: (componentIds: string[], newType: ComponentType) => boolean;
 
   newProject: () => void;
   saveProject: () => void;
@@ -1037,75 +1038,86 @@ export const useCircuitStore = create<CircuitStore>()(
 
     // ── Component Replacement ─────────────────────────────────────
 
-    replaceComponent: (componentId, newType) => {
-      const { components, wires } = get();
-      const comp = components.find(c => c.id === componentId);
-      if (!comp) return false;
-      if (comp.type === newType) return false;
-      if (!canReplace(comp.type, newType)) return false;
+    replaceComponents: (componentIds, newType) => {
+      if (componentIds.length === 0) return false;
+      const { components } = get();
+      const targets = componentIds
+        .map(id => components.find(c => c.id === id))
+        .filter((c): c is PlacedComponent => c != null);
+      if (targets.length === 0) return false;
 
-      const terminalMap = buildTerminalMap(comp.type, newType);
+      const toModify = targets.filter(c => c.type !== newType && canReplace(c.type, newType));
+      if (toModify.length === 0) {
+        set(s => { s.selectedIds = componentIds; });
+        return false;
+      }
 
       set(s => {
-        const sComp = s.components.find(c => c.id === componentId);
-        if (!sComp) return;
+        for (const comp of toModify) {
+          const sComp = s.components.find(c => c.id === comp.id);
+          if (!sComp) continue;
 
-        // 1. Update the component type and pin values, preserving position & rotation
-        const oldType = sComp.type;
-        sComp.type = newType;
-        sComp.pinValues = getInitialPinValues(newType);
-        // Rotation preserved (sComp.rotation unchanged)
-        // customLabel preserved (sComp.customLabel unchanged)
+          const oldType = sComp.type;
+          const terminalMap = buildTerminalMap(oldType, newType);
 
-        // 2. Remap wires using the terminal map
-        const wiresToRemove: string[] = [];
+          // 1. Update the component type and pin values, preserving position & rotation
+          sComp.type = newType;
+          sComp.pinValues = getInitialPinValues(newType);
 
-        for (const wire of s.wires) {
-          const isFrom = wire.fromComponent === componentId;
-          const isTo = wire.toComponent === componentId;
+          // 2. Remap wires using the terminal map
+          const wiresToRemove: string[] = [];
 
-          if (isFrom) {
-            const newPinId = terminalMap.get(wire.fromPin);
-            if (newPinId) {
-              wire.fromPin = newPinId;
-            } else {
-              wiresToRemove.push(wire.id);
+          for (const wire of s.wires) {
+            const isFrom = wire.fromComponent === comp.id;
+            const isTo = wire.toComponent === comp.id;
+
+            if (isFrom) {
+              const newPinId = terminalMap.get(wire.fromPin);
+              if (newPinId) {
+                wire.fromPin = newPinId;
+              } else {
+                wiresToRemove.push(wire.id);
+              }
+            }
+
+            if (isTo) {
+              const newPinId = terminalMap.get(wire.toPin);
+              if (newPinId) {
+                wire.toPin = newPinId;
+              } else {
+                wiresToRemove.push(wire.id);
+              }
             }
           }
 
-          if (isTo) {
-            const newPinId = terminalMap.get(wire.toPin);
-            if (newPinId) {
-              wire.toPin = newPinId;
-            } else {
-              wiresToRemove.push(wire.id);
-            }
+          // 3. Remove incompatible wires
+          if (wiresToRemove.length > 0) {
+            const removeSet = new Set(wiresToRemove);
+            s.wires = s.wires.filter(w => !removeSet.has(w.id));
+          }
+
+          // 4. Handle clock-specific state
+          if (oldType === 'CLOCK' && newType !== 'CLOCK') {
+            const existing = _clockIntervals.get(comp.id);
+            if (existing !== undefined) { clearTimeout(existing); _clockIntervals.delete(comp.id); }
+            delete s.clockFrequencies[comp.id];
+          }
+          if (newType === 'CLOCK' && oldType !== 'CLOCK') {
+            s.clockFrequencies[comp.id] = 1;
           }
         }
 
-        // 3. Remove incompatible wires
-        if (wiresToRemove.length > 0) {
-          const removeSet = new Set(wiresToRemove);
-          s.wires = s.wires.filter(w => !removeSet.has(w.id));
-        }
-
-        // 4. Handle clock-specific state
-        if (oldType === 'CLOCK' && newType !== 'CLOCK') {
-          const existing = _clockIntervals.get(componentId);
-          if (existing !== undefined) { clearTimeout(existing); _clockIntervals.delete(componentId); }
-          delete s.clockFrequencies[componentId];
-        }
-        if (newType === 'CLOCK' && oldType !== 'CLOCK') {
-          s.clockFrequencies[componentId] = 1;
-        }
-
-        // 5. Keep the component selected
-        s.selectedIds = [componentId];
+        // 5. Keep all target components selected
+        s.selectedIds = componentIds;
       });
 
       get()._pushHistory();
       if (get().isSimulating) get().runSimulation();
       return true;
+    },
+
+    replaceComponent: (componentId, newType) => {
+      return get().replaceComponents([componentId], newType);
     },
 
     // ── History ───────────────────────────────────────────────────

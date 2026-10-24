@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import { useCircuitStore } from '../store/useCircuitStore';
 import { COMPONENT_DEFS, getPinAbsPos } from '../engine/componentDefinitions';
-import { getCompatibleReplacements } from '../engine/componentReplace';
+import { getCompatibleReplacements, getFamily, getFamilyLabel, getFamilyReplacements } from '../engine/componentReplace';
 import { GateSymbol } from './GateSymbol';
 import { GuidedTour } from './GuidedTour';
 import { ReplacePicker } from './ReplacePicker';
@@ -491,10 +491,12 @@ export const Canvas: React.FC = () => {
   const [editingTextBoxId, setEditingTextBoxId] = useState<string | null>(null);
   const [showDemo, setShowDemo] = useState(false);
   const [replacePickerState, setReplacePickerState] = useState<{
-    componentId: string;
+    componentIds: string[];
     sourceType: ComponentType;
     anchorX: number;
     anchorY: number;
+    count: number;
+    familyLabel?: string;
   } | null>(null);
   const draggedType = useCircuitStore(s => s.draggedType);
   const dragHoverPos = useCircuitStore(s => s.dragHoverPos);
@@ -540,32 +542,51 @@ export const Canvas: React.FC = () => {
       if (e.key === 'p' || e.key === 'P') useCircuitStore.getState().setToolMode('PROBE');
       if (e.key === 't' || e.key === 'T') useCircuitStore.getState().setToolMode('TEXT');
       if (e.key === 'R' && e.shiftKey && !e.ctrlKey) {
-        // Shift+R: Open component replacement picker
+        // Shift+R: Open component replacement picker (single or multi-select)
         e.preventDefault();
         const state = useCircuitStore.getState();
         const sel = state.selectedIds;
-        if (sel.length === 1) {
-          const comp = state.components.find(c => c.id === sel[0]);
-          if (comp) {
-            const replacements = getCompatibleReplacements(comp.type);
-            if (replacements.length > 0) {
-              // Compute screen position from canvas position
-              const svgEl = svgRef.current;
-              if (svgEl) {
-                const rect = svgEl.getBoundingClientRect();
-                const def = COMPONENT_DEFS[comp.type];
-                const cx = comp.x + def.width / 2;
-                const cy = comp.y + def.height;
-                const screenX = rect.left + cx * zoom + panX;
-                const screenY = rect.top + cy * zoom + panY;
-                setReplacePickerState({
-                  componentId: comp.id,
-                  sourceType: comp.type,
-                  anchorX: screenX,
-                  anchorY: screenY,
-                });
-              }
+        if (sel.length >= 1) {
+          // Gather selected components that belong to a replacement family
+          const selectedComps = sel
+            .map(id => state.components.find(c => c.id === id))
+            .filter((c): c is NonNullable<typeof c> => c != null);
+          if (selectedComps.length === 0) return;
+
+          // Check all selected components belong to the same family
+          const families = new Set(selectedComps.map(c => getFamily(c.type)));
+          if (families.size !== 1) return; // Mixed families — can't batch replace
+          const family = [...families][0];
+          if (family === 'OTHER') return;
+
+          // Use first component's type as the reference for compatible list
+          const refType = selectedComps[0].type;
+          const count = selectedComps.length;
+          const replacements = count === 1
+            ? getCompatibleReplacements(refType)
+            : getFamilyReplacements(refType);
+          if (replacements.length === 0) return;
+
+          // Compute anchor at the centroid of all selected components
+          const svgEl = svgRef.current;
+          if (svgEl) {
+            const rect = svgEl.getBoundingClientRect();
+            let sumX = 0, sumY = 0;
+            for (const comp of selectedComps) {
+              const def = COMPONENT_DEFS[comp.type];
+              sumX += comp.x + def.width / 2;
+              sumY += comp.y + def.height;
             }
+            const screenX = rect.left + (sumX / count) * zoom + panX;
+            const screenY = rect.top + (sumY / count) * zoom + panY;
+            setReplacePickerState({
+              componentIds: selectedComps.map(c => c.id),
+              sourceType: refType,
+              anchorX: screenX,
+              anchorY: screenY,
+              count,
+              familyLabel: getFamilyLabel(refType),
+            });
           }
         }
       } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.shiftKey) {
@@ -1539,8 +1560,10 @@ export const Canvas: React.FC = () => {
           sourceType={replacePickerState.sourceType}
           anchorX={replacePickerState.anchorX}
           anchorY={replacePickerState.anchorY}
+          count={replacePickerState.count}
+          familyLabel={replacePickerState.familyLabel}
           onSelect={(newType) => {
-            useCircuitStore.getState().replaceComponent(replacePickerState.componentId, newType);
+            useCircuitStore.getState().replaceComponents(replacePickerState.componentIds, newType);
             setReplacePickerState(null);
           }}
           onCancel={() => setReplacePickerState(null)}

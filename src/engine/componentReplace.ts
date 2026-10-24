@@ -11,7 +11,7 @@ import { COMPONENT_DEFS } from './componentDefinitions';
 // ── Replacement Families ──────────────────────────────────────
 
 /** Each family defines which types can be swapped with each other */
-type FamilyId = 'LOGIC_GATE' | 'MUX' | 'DEMUX' | 'ENCODER' | 'DECODER' | 'FF_DT' | 'FF_SRJK' | 'ARITHMETIC' | 'OTHER';
+type FamilyId = 'LOGIC_GATE' | 'MUX' | 'DEMUX' | 'ENCODER' | 'DECODER' | 'FLIP_FLOP' | 'ARITHMETIC' | 'OTHER';
 
 const FAMILY_MAP: Record<string, FamilyId> = {
   // Logic gates
@@ -26,16 +26,34 @@ const FAMILY_MAP: Record<string, FamilyId> = {
   ENC42: 'ENCODER', ENC83: 'ENCODER', PRIENC42: 'ENCODER', PRIENC83: 'ENCODER',
   // Decoders
   DEC24: 'DECODER', DEC38: 'DECODER',
-  // Flip-flops: D↔T and SR↔JK
-  DFF:     'FF_DT',   TFF:     'FF_DT',
-  SRLATCH: 'FF_SRJK', JKFF:    'FF_SRJK',
+  // Flip-flops: SRLATCH, DFF, JKFF, TFF
+  SRLATCH: 'FLIP_FLOP',
+  DFF:     'FLIP_FLOP',
+  JKFF:    'FLIP_FLOP',
+  TFF:     'FLIP_FLOP',
   // Arithmetic
   HALFADD: 'ARITHMETIC', FULLADD: 'ARITHMETIC',
   HALFSUB: 'ARITHMETIC', FULLSUB: 'ARITHMETIC',
 };
 
-function getFamily(type: ComponentType): FamilyId {
+const FAMILY_LABELS: Record<FamilyId, string> = {
+  LOGIC_GATE: 'Logic Gates',
+  MUX: 'Multiplexers',
+  DEMUX: 'Demultiplexers',
+  ENCODER: 'Encoders',
+  DECODER: 'Decoders',
+  FLIP_FLOP: 'Flip-Flops',
+  ARITHMETIC: 'Arithmetic',
+  OTHER: 'Other',
+};
+
+export function getFamily(type: ComponentType): FamilyId {
   return FAMILY_MAP[type] ?? 'OTHER';
+}
+
+/** Human-readable label for a family */
+export function getFamilyLabel(type: ComponentType): string {
+  return FAMILY_LABELS[getFamily(type)];
 }
 
 // ── Compatibility Check ───────────────────────────────────────
@@ -51,6 +69,23 @@ export function getCompatibleReplacements(sourceType: ComponentType): ComponentT
   const result: ComponentType[] = [];
   for (const [type, fam] of Object.entries(FAMILY_MAP)) {
     if (fam === family && type !== sourceType) {
+      result.push(type as ComponentType);
+    }
+  }
+  return result;
+}
+
+/**
+ * Returns ALL component types in the same family as `sourceType`, including itself.
+ * Useful for multi-select replacement where we want to show the full family.
+ */
+export function getFamilyReplacements(sourceType: ComponentType): ComponentType[] {
+  const family = getFamily(sourceType);
+  if (family === 'OTHER') return [];
+
+  const result: ComponentType[] = [];
+  for (const [type, fam] of Object.entries(FAMILY_MAP)) {
+    if (fam === family) {
       result.push(type as ComponentType);
     }
   }
@@ -96,10 +131,8 @@ export function buildTerminalMap(
       return mapEncoderPins(sourceType, targetType);
     case 'DECODER':
       return mapDecoderPins(sourceType, targetType);
-    case 'FF_DT':
-      return mapFlipFlopDTPins(sourceType, targetType);
-    case 'FF_SRJK':
-      return mapFlipFlopSRJKPins(sourceType, targetType);
+    case 'FLIP_FLOP':
+      return mapFlipFlopPins(sourceType, targetType);
     case 'ARITHMETIC':
       return mapArithmeticPins(sourceType, targetType);
     default:
@@ -257,42 +290,28 @@ function mapDecoderPins(src: ComponentType, tgt: ComponentType): Map<string, str
   return map;
 }
 
-// ── Flip-Flop D↔T Pin Mapping ─────────────────────────────────
+// ── Flip-Flop Pin Mapping ─────────────────────────────────────
 
-function mapFlipFlopDTPins(_src: ComponentType, _tgt: ComponentType): Map<string, string> {
-  const map = new Map<string, string>();
-  // DFF pins: d, clk, q, nq
-  // TFF pins: t, clk, q, nq
-  // Clock and outputs are compatible. D and T are the primary data inputs
-  // — they are NOT interchangeable in function, so we disconnect them.
-  map.set('clk', 'clk');
-  map.set('q', 'q');
-  map.set('nq', 'nq');
-  // d↔t: NOT mapped — different logical functions
-  return map;
-}
-
-// ── Flip-Flop SR↔JK Pin Mapping ───────────────────────────────
-
-function mapFlipFlopSRJKPins(src: ComponentType, tgt: ComponentType): Map<string, string> {
+function mapFlipFlopPins(src: ComponentType, tgt: ComponentType): Map<string, string> {
   const map = new Map<string, string>();
 
-  // SR Latch pins: s, r, q, nq
-  // JK FF pins:    j, clk, k, q, nq
-  // Outputs are compatible
+  // Outputs Q and NQ are common to all 4 flip-flops
   map.set('q', 'q');
   map.set('nq', 'nq');
 
+  // Clock is common to DFF, JKFF, TFF
+  const hasClock = (type: ComponentType) => type === 'DFF' || type === 'JKFF' || type === 'TFF';
+  if (hasClock(src) && hasClock(tgt)) {
+    map.set('clk', 'clk');
+  }
+
+  // SR <-> JK pin mappings
   if (src === 'SRLATCH' && tgt === 'JKFF') {
-    // S→J (set function), R→K (reset function)
     map.set('s', 'j');
     map.set('r', 'k');
-    // SR has no clock — JK's clk left unconnected
   } else if (src === 'JKFF' && tgt === 'SRLATCH') {
-    // J→S, K→R (reverse mapping)
     map.set('j', 's');
     map.set('k', 'r');
-    // JK's clk has no counterpart on SR — disconnected
   }
 
   return map;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { COMPONENT_DEFS } from '../engine/componentDefinitions';
-import { getCompatibleReplacements } from '../engine/componentReplace';
+import { getCompatibleReplacements, getFamilyReplacements } from '../engine/componentReplace';
 import { GatePreview } from './GateSymbol';
 import type { ComponentType } from '../types';
 
@@ -11,18 +11,23 @@ interface ReplacePickerProps {
   anchorY: number;
   onSelect: (newType: ComponentType) => void;
   onCancel: () => void;
+  /** Number of components being replaced (for multi-select header). Defaults to 1. */
+  count?: number;
+  /** Family label to show in header when replacing multiple (e.g. "Logic Gates") */
+  familyLabel?: string;
 }
 
 export const ReplacePicker: React.FC<ReplacePickerProps> = ({
-  sourceType, anchorX, anchorY, onSelect, onCancel,
+  sourceType, anchorX, anchorY, onSelect, onCancel, count = 1, familyLabel,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const replacements = useMemo(
-    () => getCompatibleReplacements(sourceType),
-    [sourceType],
+    () => count > 1 ? getFamilyReplacements(sourceType) : getCompatibleReplacements(sourceType),
+    [sourceType, count],
   );
 
   const filtered = useMemo(() => {
@@ -33,6 +38,10 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
       return def.label.toLowerCase().includes(q) || t.toLowerCase().includes(q);
     });
   }, [replacements, search]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [search]);
 
   // Focus the input on mount
   useEffect(() => {
@@ -112,7 +121,7 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
             fontSize: 11, fontWeight: 700, color: 'var(--text)',
             letterSpacing: '0.02em',
           }}>
-            Replace {sourceDef.label}
+            {count > 1 ? `Replace ${count} ${familyLabel ?? 'Components'}` : `Replace ${sourceDef.label}`}
           </span>
           <span style={{
             marginLeft: 'auto',
@@ -136,8 +145,17 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
             onChange={e => setSearch(e.target.value)}
             onKeyDown={e => {
               e.stopPropagation();
-              if (e.key === 'Enter' && filtered.length === 1) {
-                onSelect(filtered[0]);
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setSelectedIndex(i => Math.min(i + 1, filtered.length - 1));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setSelectedIndex(i => Math.max(i - 1, 0));
+              } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (filtered[selectedIndex]) {
+                  onSelect(filtered[selectedIndex]);
+                }
               }
             }}
             style={{
@@ -170,8 +188,9 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
               No compatible components
             </div>
           )}
-          {filtered.map(type => {
+          {filtered.map((type, idx) => {
             const def = COMPONENT_DEFS[type];
+            const isSelected = idx === selectedIndex;
             return (
               <button
                 key={type}
@@ -182,20 +201,15 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
                   gap: 10,
                   width: '100%',
                   padding: '7px 10px',
-                  background: 'transparent',
-                  border: 'none',
+                  background: isSelected ? 'var(--panel2)' : 'transparent',
+                  border: isSelected ? '1px solid var(--border)' : '1px solid transparent',
                   borderRadius: 6,
                   cursor: 'pointer',
                   textAlign: 'left',
                   transition: 'background 0.12s',
                   color: 'var(--text)',
                 }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'var(--panel2)';
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
-                }}
+                onMouseEnter={() => setSelectedIndex(idx)}
               >
                 {/* Mini preview */}
                 <div style={{
