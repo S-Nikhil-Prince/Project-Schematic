@@ -1090,6 +1090,13 @@ function UDCounterShape({ w, h, pinValues, isSimulating }: {
       <text x={19} y={197} textAnchor="middle" fontSize={9} fontWeight={700}
         fill="var(--gs-ctr-btn-text)" fontFamily="JetBrains Mono, monospace" pointerEvents="none">−</text>
 
+      {/* RST button (reset to 0) */}
+      <rect x={34} y={190} width={32} height={9} rx={2}
+        fill="var(--gs-ctr-btn)" stroke={ACCENT_DIM} strokeWidth={0.6}
+        data-comp-action="udctr-reset" style={{ cursor: 'pointer' }} />
+      <text x={50} y={197} textAnchor="middle" fontSize={7} fontWeight={700}
+        fill="var(--gs-ctr-btn-text)" fontFamily="JetBrains Mono, monospace" pointerEvents="none">RST</text>
+
       {/* + button (increase bit width) */}
       <rect x={w - 28} y={190} width={18} height={9} rx={2}
         fill="var(--gs-ctr-btn)" stroke={ACCENT_DIM} strokeWidth={0.6}

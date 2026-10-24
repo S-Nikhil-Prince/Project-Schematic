@@ -751,6 +751,7 @@ export const useCircuitStore = create<CircuitStore>()(
         c.pinValues['_value'] = 0;
         for (let i = 0; i < 8; i++) c.pinValues[`q${i}`] = 0;
       });
+      get()._pushHistory();
       if (get().isSimulating) get().runSimulation();
     },
 

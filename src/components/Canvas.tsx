@@ -270,7 +270,7 @@ const TextBoxEl = React.memo(function TextBoxEl({
 
 const NodeEl = React.memo(function NodeEl({
   comp, selected, isSimulating,
-  onMouseDown, onPinMouseDown, onPinMouseUp, onToggle, onPulse, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset,
+  onMouseDown, onPinMouseDown, onPinMouseUp, onToggle, onPulse, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onUdCtrReset, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset,
 }: {
   comp: PlacedComponent;
   selected: boolean;
@@ -285,6 +285,7 @@ const NodeEl = React.memo(function NodeEl({
   onDpadToggle?: (id: string, direction: string) => void;
   onUdCtrInc?: (id: string) => void;
   onUdCtrDec?: (id: string) => void;
+  onUdCtrReset?: (id: string) => void;
   onRngInc?: (id: string) => void;
   onRngDec?: (id: string) => void;
   onQueueInc?: (id: string) => void;
@@ -304,13 +305,14 @@ const NodeEl = React.memo(function NodeEl({
     if (action?.startsWith('dpad-')) { onDpadToggle?.(comp.id, action.replace('dpad-', '')); return; }
     if (action === 'udctr-inc') { onUdCtrInc?.(comp.id); return; }
     if (action === 'udctr-dec') { onUdCtrDec?.(comp.id); return; }
+    if (action === 'udctr-reset') { onUdCtrReset?.(comp.id); return; }
     if (action === 'rng-inc') { onRngInc?.(comp.id); return; }
     if (action === 'rng-dec') { onRngDec?.(comp.id); return; }
     if (action === 'queue-inc') { onQueueInc?.(comp.id); return; }
     if (action === 'queue-dec') { onQueueDec?.(comp.id); return; }
     if (action === 'queue-reset') { onQueueReset?.(comp.id); return; }
     onMouseDown(e, comp.id);
-  }, [comp.id, onMouseDown, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset]);
+  }, [comp.id, onMouseDown, onIncrement, onDecrement, onDpadToggle, onUdCtrInc, onUdCtrDec, onUdCtrReset, onRngInc, onRngDec, onQueueInc, onQueueDec, onQueueReset]);
 
   const handlePinDown = useCallback((e: React.PointerEvent, pinId: string) => {
     e.stopPropagation();
@@ -447,7 +449,7 @@ export const Canvas: React.FC = () => {
     moveWaypoint, deleteWaypoint,
     setZoom, setPan, toggleSwitch, pulseButton, rotateSelected, probedWireIds,
     toolMode, textBoxes, addTextBox, updateTextBox, updateTextBoxColor, moveTextBox,
-    incrementBinCtr, decrementBinCtr, toggleDpad, setUdCtrWidth, setRngWidth,
+    incrementBinCtr, decrementBinCtr, toggleDpad, setUdCtrWidth, resetUdCtr, setRngWidth,
     setQueueWidth, resetQueue,
   } = useCircuitStore();
 
@@ -1305,6 +1307,7 @@ export const Canvas: React.FC = () => {
                   const c = components.find(x => x.id === id);
                   if (c) setUdCtrWidth(id, (c.pinValues['_bitWidth'] ?? 4) - 1);
                 }}
+                onUdCtrReset={resetUdCtr}
                 onRngInc={(id: string) => {
                   const c = components.find(x => x.id === id);
                   if (c) setRngWidth(id, (c.pinValues['_bitWidth'] ?? 4) + 1);

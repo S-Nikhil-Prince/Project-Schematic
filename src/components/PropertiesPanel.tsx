@@ -145,6 +145,15 @@ const TRUTH_TABLES: Partial<Record<ComponentType, TruthTableDef>> = {
     rows: [[0,0,0,0,0],[0,0,1,1,1],[0,1,0,1,1],[0,1,1,0,1],[1,0,0,1,0],[1,0,1,0,0],[1,1,0,0,0],[1,1,1,1,1]],
     note: "DIFF = A⊕B⊕BIN, BOUT = A'B+A'BIN+BBIN",
   },
+  UDCOUNTER: {
+    headers: ['CLK','DIR','Function'], outputCols: [2],
+    rows: [
+      ['↑', 0, 'Count UP (+1)'],
+      ['↑', 1, 'Count DOWN (−1)'],
+      ['0 / 1', 'X', 'Hold value'],
+    ],
+    note: 'Clocked on rising ↑ edge · Wraps at 2^N − 1',
+  },
 };
 
 // ── Truth table renderer ──────────────────────────────────────
@@ -465,6 +474,119 @@ function BinCtrControls({ comp }: { comp: import('../types').PlacedComponent }) 
   );
 }
 
+// ── Up/Down Counter controls ──────────────────────────────────
+
+function UdCtrControls({ comp }: { comp: import('../types').PlacedComponent }) {
+  const { setUdCtrWidth, resetUdCtr } = useCircuitStore();
+  const bitWidth = Math.max(2, Math.min(8, comp.pinValues['_bitWidth'] ?? 4));
+  const maxVal   = (1 << bitWidth) - 1;
+  const value    = Math.max(0, Math.min(maxVal, comp.pinValues['_value'] ?? 0));
+  const dir      = comp.pinValues['dir'] ?? 0; // 0 = UP, 1 = DOWN
+
+  const ACCENT     = '#06B6D4';
+  const ACCENT_DIM = '#083344';
+  const ACCENT_BG  = '#061A24';
+  const UP_CLR     = '#10B981';
+  const DOWN_CLR   = '#EF4444';
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <SectionLabel>Counter Control</SectionLabel>
+
+      {/* Value & State Display */}
+      <div style={{
+        textAlign: 'center', padding: '10px 0', marginBottom: 10,
+        background: `linear-gradient(135deg, ${ACCENT_BG}, #0B192C)`,
+        borderRadius: 8, border: `1px solid ${ACCENT_DIM}`,
+      }}>
+        <div style={{
+          fontSize: 28, fontWeight: 800, color: ACCENT,
+          fontFamily: 'JetBrains Mono, monospace',
+          filter: `drop-shadow(0 0 8px ${ACCENT}60)`,
+        }}>
+          {value}
+        </div>
+        <div style={{ fontSize: 11, color: '#38BDF8', marginTop: 2, fontFamily: 'JetBrains Mono, monospace' }}>
+          0x{value.toString(16).toUpperCase().padStart(2, '0')}
+          &nbsp;·&nbsp;
+          {value.toString(2).padStart(bitWidth, '0')}
+        </div>
+        <div style={{
+          display: 'inline-flex', alignItems: 'center', gap: 4,
+          marginTop: 6, padding: '2px 8px', borderRadius: 4,
+          fontSize: 10, fontWeight: 700,
+          background: dir === 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+          color: dir === 0 ? UP_CLR : DOWN_CLR,
+          border: `1px solid ${dir === 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+          fontFamily: 'JetBrains Mono, monospace',
+        }}>
+          {dir === 0 ? '▲ DIR = 0 (COUNT UP)' : '▼ DIR = 1 (COUNT DOWN)'}
+        </div>
+        <div style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 4 }}>
+          Range: 0 – {maxVal}
+        </div>
+      </div>
+
+      {/* Reset Option */}
+      <button
+        onClick={() => resetUdCtr(comp.id)}
+        style={{
+          width: '100%', padding: '7px 0', marginBottom: 12,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+          background: 'var(--panel2)', border: '1px solid var(--border)',
+          borderRadius: 6, color: 'var(--text)', fontSize: 11, fontWeight: 600,
+          cursor: 'pointer', transition: 'all 0.15s',
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.borderColor = ACCENT;
+          e.currentTarget.style.color = ACCENT;
+          e.currentTarget.style.background = 'rgba(6, 182, 212, 0.08)';
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.borderColor = 'var(--border)';
+          e.currentTarget.style.color = 'var(--text)';
+          e.currentTarget.style.background = 'var(--panel2)';
+        }}
+      >
+        <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        Reset Counter to 0
+      </button>
+
+      {/* Bit-width selector */}
+      <div style={{
+        fontSize: 10, fontWeight: 700, color: ACCENT,
+        letterSpacing: '0.10em', textTransform: 'uppercase' as const, marginBottom: 8,
+      }}>
+        Bit Width
+      </div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' as const }}>
+        {[2, 3, 4, 5, 6, 7, 8].map(bw => (
+          <button
+            key={bw}
+            onClick={() => setUdCtrWidth(comp.id, bw)}
+            style={{
+              padding: '4px 8px', borderRadius: 5, fontSize: 11, fontWeight: 600,
+              background: bitWidth === bw ? ACCENT_DIM : 'var(--panel2)',
+              border: `1px solid ${bitWidth === bw ? ACCENT : 'var(--border)'}`,
+              color: bitWidth === bw ? ACCENT : 'var(--text-muted)',
+              cursor: 'pointer', transition: 'all 0.15s',
+              fontFamily: 'JetBrains Mono, monospace',
+            }}
+          >
+            {bw}
+          </button>
+        ))}
+      </div>
+      <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 6 }}>
+        {bitWidth}-bit: Q0 (LSB) – Q{bitWidth - 1} (MSB) active · Range 0–{maxVal}
+      </div>
+    </div>
+  );
+}
+
 // ── Wire detail ───────────────────────────────────────────────
 
 function WireDetails() {
@@ -632,6 +754,9 @@ function ComponentDetails() {
       {/* Binary Counter */}
       {comp.type === 'BINCTR' && <BinCtrControls comp={comp} />}
 
+      {/* Up/Down Counter */}
+      {comp.type === 'UDCOUNTER' && <UdCtrControls comp={comp} />}
+
       {/* TOGGLE button */}
       {comp.type === 'TOGGLE' && (
         <div style={{ marginTop: 14 }}>
@@ -793,7 +918,7 @@ function ComponentDetails() {
 // ── Main export ───────────────────────────────────────────────
 
 export const PropertiesPanel: React.FC = () => {
-  const { selectedIds, wires } = useCircuitStore();
+  const { selectedIds, wires, components, resetUdCtr } = useCircuitStore();
   const isWireSelected = selectedIds.length === 1 && selectedIds[0].startsWith('w_');
 
   return (
@@ -836,6 +961,38 @@ export const PropertiesPanel: React.FC = () => {
             <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 6, fontWeight: 500 }}>
               {selectedIds.length} items
             </div>
+            {selectedIds.length > 1 && selectedIds.every(id => components.find(c => c.id === id)?.type === 'UDCOUNTER') && (
+              <button
+                onClick={() => {
+                  for (const id of selectedIds) {
+                    resetUdCtr(id);
+                  }
+                }}
+                style={{
+                  width: '100%', padding: '7px 0', marginBottom: 10,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  background: 'var(--panel2)', border: '1px solid var(--border)',
+                  borderRadius: 6, color: 'var(--text)', fontSize: 11, fontWeight: 600,
+                  cursor: 'pointer', transition: 'all 0.15s',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = '#06B6D4';
+                  e.currentTarget.style.color = '#06B6D4';
+                  e.currentTarget.style.background = 'rgba(6, 182, 212, 0.08)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = 'var(--border)';
+                  e.currentTarget.style.color = 'var(--text)';
+                  e.currentTarget.style.background = 'var(--panel2)';
+                }}
+              >
+                <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                Reset All Counters to 0
+              </button>
+            )}
             <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6 }}>
               Press <span className="kbd-badge">Del</span> to remove all selected
             </div>
