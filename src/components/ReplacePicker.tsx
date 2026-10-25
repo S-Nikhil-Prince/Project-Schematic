@@ -67,12 +67,25 @@ export const ReplacePicker: React.FC<ReplacePickerProps> = ({
   // Clamp to viewport bounds
   const style: React.CSSProperties = useMemo(() => {
     const w = 260, maxH = 340;
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // Horizontal: center on anchor, then clamp
     let x = anchorX - w / 2;
+    if (x + w > vw - margin) x = vw - w - margin;
+    if (x < margin) x = margin;
+
+    // Vertical: prefer below anchor, flip above if needed, then clamp
     let y = anchorY + 8;
-    // Keep within viewport
-    if (x + w > window.innerWidth - 12) x = window.innerWidth - w - 12;
-    if (x < 12) x = 12;
-    if (y + maxH > window.innerHeight - 12) y = anchorY - maxH - 8;
+    if (y + maxH > vh - margin) {
+      // Try above
+      y = anchorY - maxH - 8;
+    }
+    // Final safety clamp so it never goes off-screen
+    if (y + maxH > vh - margin) y = vh - maxH - margin;
+    if (y < margin) y = margin;
+
     return {
       position: 'fixed' as const,
       left: x, top: y,
